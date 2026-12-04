@@ -98,9 +98,7 @@ Intended routing, once the newsletter sends:
   `source=noa-newsletter` tag so leads stay traceable to the newsletter.
 
 **Decision needed (business):** the concrete intake endpoint for each (a form URL,
-a CRM inbox, or an API), and whether Macon intake lands in its Perfex CRM. Until
-those are confirmed, both remain plain tagged links; wiring them to a CRM is a
-follow-up (§8).
+a CRM inbox, or an API), and whether Macon intake lands in its Perfex CRM. The destinations and tags above are proposals. CRM delivery is a follow-up (§8).
 
 ## 7. Newsletter sponsorship inventory
 
