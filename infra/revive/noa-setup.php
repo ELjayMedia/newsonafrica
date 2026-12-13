@@ -14,20 +14,20 @@ require_once MAX_PATH . '/lib/max/other/lib-io.inc.php';
 $SITE = 'https://app.newsonafrica.com';
 $ZONES = [
   // key => [name, width, height, description]
-  'desktop-top-leaderboard'   => ['NOA · Desktop · Top leaderboard', 728, 90,  'Above the masthead on every page (lg+).'],
-  'desktop-billboard'         => ['NOA · Desktop · Billboard', 970, 250, 'Under the header on home, edition, category and article pages (lg+).'],
-  'desktop-rail-mpu'          => ['NOA · Desktop · Rail MPU', 300, 250, 'Right rail between Most Read and Latest (home and articles, lg+).'],
-  'desktop-rail-halfpage'     => ['NOA · Desktop · Rail half-page (sticky)', 300, 600, 'Bottom of the right rail, sticks while scrolling (lg+).'],
-  'desktop-infeed-mpu'        => ['NOA · Desktop · In-feed MPU', 300, 250, 'Between story rows in long feeds, centred (lg+).'],
-  'desktop-inarticle-mpu'     => ['NOA · Desktop · In-article MPU', 300, 250, 'Inside the article body after paragraph 4 (lg+).'],
+  'desktop-top-leaderboard'   => ['NOA · Desktop · Top leaderboard', 728, 90,  'Above the masthead on every page except the home pages (/ and each edition home), which lead with the billboard instead (lg+).'],
+  'desktop-billboard'         => ['NOA · Desktop · Billboard', 970, 250, 'Under the header on the home pages only: / and each edition home (lg+). Other pages carry the top leaderboard instead.'],
+  'desktop-rail-mpu'          => ['NOA · Desktop · Rail MPU', 300, 250, 'Right rail between Most Read and Latest, on every page with the rail: home, edition, category, tag, author, article and search (lg+).'],
+  'desktop-rail-halfpage'     => ['NOA · Desktop · Rail half-page (sticky)', 300, 600, 'Bottom of the right rail, sticks while scrolling; on every page with the rail (lg+).'],
+  'desktop-infeed-mpu'        => ['NOA · Desktop · In-feed MPU', 300, 250, 'Every 8 stories in the desktop story feed on home, edition and category pages, centred (lg+).'],
+  'desktop-inarticle-mpu'     => ['NOA · Desktop · In-article MPU', 300, 250, 'Inside the article body after paragraph 4; articles with 4+ paragraphs (lg+).'],
   'desktop-takeover-left'     => ['NOA · Desktop · Takeover skin left', 160, 600, 'Left page gutter on home routes, viewport >= 1440px. Sell with the right skin and billboard.'],
   'desktop-takeover-right'    => ['NOA · Desktop · Takeover skin right', 160, 600, 'Right page gutter on home routes, viewport >= 1440px.'],
   'desktop-takeover-wallpaper'=> ['NOA · Desktop · Takeover wallpaper', 1920, 1200, 'Full-page background image behind everything on home routes, viewport >= 1440px. Upload a 1920x1200 image banner; the page gutters show it and click through to the banner URL. See infra/revive/README.md for the safe areas.'],
-  'mobile-top-banner'         => ['NOA · Mobile · Top banner', 320, 50, 'Under the header on listing pages (< lg).'],
-  'mobile-infeed-mpu-1'       => ['NOA · Mobile · In-feed MPU 1', 300, 250, 'Mobile home feed after story 4.'],
-  'mobile-infeed-mpu-2'       => ['NOA · Mobile · In-feed MPU 2', 300, 250, 'Mobile home feed after story 11 (deep feeds only).'],
-  'mobile-inarticle-mpu-1'    => ['NOA · Mobile · In-article MPU 1', 300, 250, 'Article body after paragraph 4 (< lg).'],
-  'mobile-inarticle-mpu-2'    => ['NOA · Mobile · In-article MPU 2', 300, 250, 'Article body after paragraph 9, long articles only (< lg).'],
+  'mobile-top-banner'         => ['NOA · Mobile · Top banner', 320, 50, 'Under the header on every page except articles (< lg).'],
+  'mobile-infeed-mpu-1'       => ['NOA · Mobile · In-feed MPU 1', 300, 250, 'Mobile story feed on the home pages (/ and each edition home), after story 4 (< lg).'],
+  'mobile-infeed-mpu-2'       => ['NOA · Mobile · In-feed MPU 2', 300, 250, 'Mobile story feed on the home pages, after story 11; only when the feed has 14+ stories (< lg).'],
+  'mobile-inarticle-mpu-1'    => ['NOA · Mobile · In-article MPU 1', 300, 250, 'Article body after paragraph 4; articles with 4+ paragraphs (< lg).'],
+  'mobile-inarticle-mpu-2'    => ['NOA · Mobile · In-article MPU 2', 300, 250, 'Article body after paragraph 9; articles of 800+ words only (< lg).'],
   'mobile-sticky-anchor'      => ['NOA · Mobile · Sticky anchor', 320, 50, 'Bottom of the screen above the tab bar, closable (< lg).'],
 ];
 
