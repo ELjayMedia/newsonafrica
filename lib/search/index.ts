@@ -46,6 +46,19 @@ export interface SearchSuggestionsParams {
   limit?: number;
 }
 
+// Both search RPCs return the edition-qualified URL. Read labels in one
+// batch without changing either deployed RPC signature or querying the CMS.
+async function sponsoredPaths(rows: { url_path: string }[]): Promise<Set<string>> {
+  if (!rows.length) return new Set();
+  const { data, error } = await createPublicClient()
+    .from("content_index")
+    .select("url_path")
+    .eq("is_sponsored", true)
+    .in("url_path", rows.map((row) => row.url_path));
+  if (error) throw error;
+  return new Set(data.map((row) => row.url_path));
+}
+
 function emptyPage(query: string, country: CountryCode | null, page: number, perPage: number): SearchResultPage {
   return { items: [], query, country, page, perPage, total: 0, totalPages: 0, hasNextPage: false };
 }
@@ -83,12 +96,14 @@ export async function searchContent(params: SearchContentParams): Promise<Search
     const total = rows[0]?.total_count ?? 0;
     const totalPages = total > 0 ? Math.ceil(total / perPage) : 0;
 
+    const sponsored = await sponsoredPaths(rows);
     const items: SearchResult[] = rows.map((row) => ({
       id: row.id,
       wpPostId: row.wp_post_id,
       slug: row.slug,
       country: row.edition_code as CountryCode,
       title: row.title,
+      isSponsored: sponsored.has(row.url_path),
       excerpt: row.excerpt ?? "",
       url: row.url_path,
       featuredImageUrl: row.featured_image_url,
@@ -142,8 +157,10 @@ export async function searchSuggestions(params: SearchSuggestionsParams): Promis
       return [];
     }
 
+    const sponsored = await sponsoredPaths(data ?? []);
     return (data ?? []).map((row) => ({
       title: row.title,
+      isSponsored: sponsored.has(row.url_path),
       country: row.edition_code as CountryCode,
       slug: row.slug,
       url: row.url_path,

@@ -175,6 +175,13 @@ export default async function ArticlePage({ params, searchParams }: ArticlePageP
 
               <h1 className="display-article text-foreground">{post.title}</h1>
 
+              {post.aiHelped ? (
+                <aside aria-label="AI disclosure" className="body-sm rounded-lg bg-muted p-3 text-foreground">
+                  AI helped with drafting, summarising, translating or writing captions for this
+                  article. An editor checked it.
+                </aside>
+              ) : null}
+
               <div className="space-y-2 md:space-y-3">
                 <p className="ui-sm flex flex-wrap items-center gap-x-1.5 gap-y-1 text-muted-foreground">
                   <svg

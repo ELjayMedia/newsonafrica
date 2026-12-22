@@ -1,3 +1,4 @@
+import { SponsoredLabel } from "@/components/article/sponsored-label";
 import Link from "next/link";
 import { StoryImage } from "@/components/story-image";
 
@@ -106,6 +107,7 @@ export function ArticleCard({
           )}
         >
           <Link href={href} className="transition-colors hover:text-primary">
+            <SponsoredLabel show={post.sponsor?.isSponsored} />
             {post.title}
           </Link>
         </h3>

@@ -1,3 +1,4 @@
+import { SponsoredLabel } from "@/components/article/sponsored-label";
 import Link from "next/link";
 import { StoryImage } from "@/components/story-image";
 
@@ -44,6 +45,7 @@ export function ThumbRow({
       <div className="min-w-0 flex-1 space-y-1">
         <h3 className="story-hed text-[0.9375rem] lg:text-[1.0625rem]">
           <Link href={href} className="transition-colors hover:text-primary">
+            <SponsoredLabel show={post.sponsor?.isSponsored} />
             {post.title}
           </Link>
         </h3>
@@ -70,6 +72,7 @@ export function FeedRow({ post }: { post: PostSummary }) {
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <h3 className="story-hed text-[1.0625rem]">
           <Link href={href} className="transition-colors hover:text-primary">
+            <SponsoredLabel show={post.sponsor?.isSponsored} />
             {post.title}
           </Link>
         </h3>

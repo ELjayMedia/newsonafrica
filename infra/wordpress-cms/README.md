@@ -277,3 +277,54 @@ syncs the Supabase `content_index`, which is what drives search and Most read.
 - The reader needs `SUPABASE_SERVICE_ROLE_KEY` set at runtime to write the
   index. Without it the webhook still refreshes the cache, but the index
   sync fails and is logged.
+
+## Newsroom controls (NOA-206 and NOA-209)
+
+See the [editor workflow](../../docs/editorial-workflow.md) for the editorial steps.
+
+1. Apply `supabase/migrations/20261222000000_content_index_sponsorship.sql`
+   before updating the reader. It adds `is_sponsored` with a false default.
+   Search, suggestions and saved stories read this flag. WordPress stores
+   the sponsor name, AI disclosure and approval. No WordPress schema change
+   is needed.
+2. Review scheduled stories with the desk before enabling enforcement.
+   Existing published articles stay live. An unapproved scheduled article
+   returns to pending review when cron runs. To approve one, move it back
+   to draft, approve it and reschedule it.
+3. Install `noa-newsroom.php`, `noa-editor.js`, `noa-uploads.js` and the
+   updated `noa-reader-webhook.php` together in the persistent
+   `wp-content/mu-plugins/` directory. Keep WPGraphQL active. The webhook
+   now fires after metadata is saved. Check the reader fields
+   `noaSponsored`, `noaSponsorName` and `noaAiHelped` on each edition.
+4. Enable the updated reader before marking articles. Existing stories
+   default to both flags off. Flag any historical paid or AI-assisted
+   articles through editorial review. The webhook syncs each save. If
+   flags were populated before the reader update, refresh the affected
+   index rows using the [content sync procedure](../../docs/search.md).
+
+Approvers must have a nonblank WordPress display name and the capabilities
+to edit the article, edit other authors' posts and publish posts. This
+includes standard Editors and Administrators. An eligible editor may
+approve their own article. Protected post meta `_noa_editor_approval`
+stores the latest editor ID, name, UTC timestamp and reviewed version.
+The public GraphQL fields omit review data.
+
+Upload confirmation is a human attestation. Both upload and sideload
+filters require the authenticated uploader to submit `noa_real_media=1`
+for images and video. External tools need a per-file confirmation and a
+multipart form submission. Existing attachments and embedded URLs do not
+go through the upload filters.
+
+### Local integration tests
+
+Use a disposable WordPress installation with WPGraphQL and the newsroom
+plugin installed. Set `WP_ENVIRONMENT_TYPE` to `local`, `WP_HTTP_BLOCK_EXTERNAL`
+to `true` and disable cron. Leave the reader webhook unconfigured.
+The tests create users, articles and schedules. Discard the test database
+afterwards. Run from the repository root.
+
+```sh
+NOA_TEST_WP=/path/to/disposable/wordpress php infra/wordpress-cms/tests/newsroom.php
+pnpm test:coverage
+NEXT_PUBLIC_ADS_ENABLED=0 pnpm test:e2e e2e/article.spec.ts
+```

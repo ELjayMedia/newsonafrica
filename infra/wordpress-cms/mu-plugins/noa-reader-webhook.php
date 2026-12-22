@@ -55,7 +55,10 @@ function noa_reader_webhook_send($action, $post_id) {
 }
 
 // Publish, update and unpublish. Autosaves and revisions are ignored.
-add_action('transition_post_status', function ($new_status, $old_status, $post) {
+// Run after REST and classic editor metadata is saved so disclosures reach the index.
+add_action('wp_after_insert_post', function ($id, $post, $update, $before) {
+    $new_status = $post->post_status;
+    $old_status = $before->post_status ?? null;
     if ($post->post_type !== 'post' || wp_is_post_revision($post) || wp_is_post_autosave($post)) {
         return;
     }
@@ -65,7 +68,7 @@ add_action('transition_post_status', function ($new_status, $old_status, $post) 
         // Unpublished (draft, private, trash): the reader re-checks WordPress and drops it from the index.
         noa_reader_webhook_send('post_deleted', $post->ID);
     }
-}, 10, 3);
+}, 10, 4);
 
 add_action('before_delete_post', function ($post_id) {
     $post = get_post($post_id);

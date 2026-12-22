@@ -1,3 +1,4 @@
+import { SponsoredLabel } from "@/components/article/sponsored-label";
 import Link from "next/link";
 import { StoryImage } from "@/components/story-image";
 
@@ -80,6 +81,7 @@ export function ListingLead({ post, showCategory = true }: ListingLeadProps) {
       <div className="space-y-3">
         <h2 className="noa-hed text-2xl text-foreground md:text-[2rem]">
           <Link href={href} className="transition-colors hover:text-primary">
+            <SponsoredLabel show={post.sponsor?.isSponsored} />
             {post.title}
           </Link>
         </h2>

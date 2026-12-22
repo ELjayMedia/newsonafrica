@@ -1,3 +1,4 @@
+import { SponsoredLabel } from "@/components/article/sponsored-label";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -83,6 +84,7 @@ export default async function BookmarksPage() {
 
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <Link href={bookmark.url} className="heading-sm hover:text-primary">
+                        <SponsoredLabel show={bookmark.isSponsored} />
                         {displayTitle}
                       </Link>
                       {bookmark.excerpt ? (

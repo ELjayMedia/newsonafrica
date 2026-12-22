@@ -1,3 +1,4 @@
+import { SponsoredLabel } from "@/components/article/sponsored-label";
 import Link from "next/link";
 import { StoryImage } from "@/components/story-image";
 
@@ -36,6 +37,7 @@ export function SearchResultCard({ result }: { result: SearchResult }) {
 
         <h3 className="heading-sm">
           <Link href={result.url} className="transition-colors hover:text-primary">
+            <SponsoredLabel show={result.isSponsored} />
             {result.title}
           </Link>
         </h3>

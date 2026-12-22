@@ -12,6 +12,7 @@ export interface SearchResult {
   slug: string;
   country: CountryCode;
   title: string;
+  isSponsored: boolean;
   excerpt: string;
   /** Site-relative article URL, e.g. `/sz/article/some-story`. */
   url: string;
@@ -38,6 +39,7 @@ export interface SearchResultPage {
 /** One type-ahead suggestion (`search_suggestions` RPC / suggest API). */
 export interface SearchSuggestion {
   title: string;
+  isSponsored: boolean;
   country: CountryCode;
   slug: string;
   /** Site-relative article URL to navigate to when selected. */

@@ -1,3 +1,4 @@
+import { SponsoredLabel } from "@/components/article/sponsored-label";
 import Link from "next/link";
 import { StoryImage } from "@/components/story-image";
 
@@ -59,6 +60,7 @@ export function MobileFeatureStory({
               ) : null}
             </div>
             <h2 className="font-display text-2xl font-black leading-tight tracking-tight">
+              <SponsoredLabel show={post.sponsor?.isSponsored} />
               {post.title}
             </h2>
             <p className="ui-sm text-primary-foreground/85">
@@ -102,7 +104,10 @@ export function MobilePostList({ posts, className }: MobilePostListProps) {
                     {category.name}
                   </Badge>
                 ) : null}
-                <h3 className="heading-sm line-clamp-2 text-foreground">{post.title}</h3>
+                <h3 className="heading-sm line-clamp-2 text-foreground">
+                  <SponsoredLabel show={post.sponsor?.isSponsored} />
+                  {post.title}
+                </h3>
                 {post.excerpt ? (
                   <p className="body-sm line-clamp-2 text-muted-foreground">{post.excerpt}</p>
                 ) : null}

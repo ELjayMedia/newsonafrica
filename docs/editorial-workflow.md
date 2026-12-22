@@ -20,7 +20,7 @@ for the mechanics referenced here.
 | ---- | -------------- |
 | **Author / reporter** | Drafts the article, adds category, tags, featured image, excerpt; submits for review. |
 | **Editor** | Reviews, edits, sets the canonical metadata, and publishes. Owns corrections policy. |
-| **Publisher/duty editor** | Handles urgent/breaking updates out of hours; can publish directly. |
+| **Publisher/duty editor** | Handles out-of-hours updates and approves the saved draft before publishing. |
 
 One WordPress site per edition; a story published on `sz` is independent of `za`
 and `ng` (term IDs and post IDs are edition-specific — this is why the webhook
@@ -32,10 +32,19 @@ and cache tags are always edition-scoped).
    title, category (exactly one primary — the first category drives the
    breadcrumb, section, and related-articles logic), tags, featured image (with
    alt text), excerpt, and byline/author.
-2. **Review.** Editor uses WordPress statuses (`Draft` → `Pending Review`) to
-   move it along. Only editors publish.
-3. **Publish.** Setting the post to `Published`:
-   - Fires the WordPress `save_post` hook → `POST /api/webhooks/wordpress`
+2. **Disclosures and media (NOA-206, NOA-209).** In the WordPress **Newsroom**
+   panel, select **Sponsored** for paid articles and enter the sponsor's name.
+   Select **AI helped** if AI assisted with drafting, summarising, translating or
+   captions. Check that work before approval. Upload only real news photos or
+   footage and confirm each upload. Check the origin of existing library media
+   and external embeds as well. Never use AI-generated news images or footage.
+3. **Review.** Save the draft or submit for pending review. A named editor
+   selects **Approve saved version**. In the classic editor, tick the approval
+   box and save the draft first. The Newsroom panel shows the editor and UTC
+   time. Changes to the title, copy, excerpt, byline, featured image or
+   disclosures require another approval before publishing or scheduling.
+4. **Publish.** Set the approved post to `Published`.
+   - WordPress fires the `wp_after_insert_post` hook → `POST /api/webhooks/wordpress`
      (`action: "post_published"`, with `country` = edition).
    - The webhook **revalidates** the affected cache tags (`home`, `posts`, the
      post, its category/tag/author) so the story appears on the front-end within
@@ -50,7 +59,8 @@ and cache tags are always edition-scoped).
 
 ## 3. Updates & corrections (after publish)
 
-Editing a published post in WordPress and re-saving fires the same webhook with
+A named editor can correct live copy in place. Selecting **Update** approves
+the revision and records the editor and time again. This fires the same webhook with
 `action: "post_updated"`. Technically this is seamless: the same tags are
 revalidated and the `content_index` row is re-synced, so the updated title,
 body, image, or taxonomy propagates within seconds. **No manual cache flush or
@@ -86,7 +96,7 @@ proposed follow-up (§6).
 
 For breaking news the priority is speed with a clear audit trail:
 
-1. Publish a short, accurate first version (duty editor may publish directly).
+1. Have the duty editor approve a short, accurate first version and publish it.
 2. Update the **same** post as the story develops — do **not** create duplicate
    articles for the same event (duplicates fragment search, most-read, bookmarks
    and comments, which all key on `(edition_code, wp_post_id)`).
@@ -137,9 +147,7 @@ tasks if needed"):
    free-text in the body, enabling consistent rendering and future audit. →
    *new ticket, depends on (1).*
 
-Revalidation/search/cache themselves need **no** new work — publish, update, and
-delete all already flow through the webhook to both the Next.js cache tags and
-the Supabase content index (§2–§4).
+For the newsroom plugin, migration and test instructions, see the [CMS guide](../infra/wordpress-cms/README.md#newsroom-controls-noa-206-and-noa-209).
 
 ## Summary
 

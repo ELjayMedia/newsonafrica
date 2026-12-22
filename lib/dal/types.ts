@@ -79,6 +79,7 @@ export interface Post {
   corrections?: CorrectionEntry[];
   /** Sponsor metadata (NOA-141). */
   sponsor?: SponsorInfo;
+  aiHelped?: boolean;
 }
 
 /** Lightweight post shape for listing surfaces (home feed, category feed, most-read). */
@@ -133,6 +134,7 @@ export interface PostListParams {
 
 /** A most-read entry (Supabase `most_read_content` RPC, NOA-89/NOA-87). */
 export interface MostReadPost {
+  isSponsored: boolean;
   id: string;
   wpPostId: number;
   slug: string;
