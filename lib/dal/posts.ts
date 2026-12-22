@@ -20,6 +20,7 @@ const REVALIDATE_SECONDS = 60;
 
 // Some editions may still have the core WPGraphQL schema during rollout.
 const NEWSROOM_FIELDS = "noaSponsored noaSponsorName noaAiHelped";
+const CORRECTION_FIELDS = "noaCorrections { date note }";
 
 const POST_FIELDS = /* GraphQL */ `
   databaseId
@@ -100,6 +101,7 @@ const POST_BY_SLUG_QUERY = /* GraphQL */ `
   query PostBySlug($slug: ID!) {
     post(id: $slug, idType: SLUG) {
       ${POST_FIELDS}
+      ${CORRECTION_FIELDS}
     }
   }
 `;
@@ -119,7 +121,7 @@ type GqlAuthor = {
   slug?: string | null;
   avatar?: { url?: string | null } | null;
 };
-type GqlCorrection = { date?: string | null; note?: string | null; kind?: string | null };
+type GqlCorrection = { date?: string | null; note?: string | null };
 type GqlSponsor = {
   isSponsored?: boolean | null;
   sponsorName?: string | null;
@@ -146,7 +148,7 @@ type GqlPost = {
   categories?: { nodes?: GqlTerm[] | null } | null;
   tags?: { nodes?: GqlTerm[] | null } | null;
   author?: { node?: GqlAuthor | null } | null;
-  corrections?: { nodes?: GqlCorrection[] | null } | null;
+  noaCorrections?: GqlCorrection[] | null;
   sponsor?: GqlSponsor | null;
   noaSponsored?: boolean | null;
   noaSponsorName?: string | null;
@@ -176,18 +178,15 @@ function mapAuthor(author?: GqlAuthor | null): AuthorSummary | null {
   };
 }
 
-function mapCorrections(
-  corrections?: { nodes?: GqlCorrection[] | null } | null,
-): Post["corrections"] {
-  if (!corrections?.nodes?.length) return undefined;
-  return corrections.nodes
-    .filter((c) => c.date && c.note && c.kind)
-    .map((c) => ({
-      date: c.date!,
-      note: c.note!,
-      kind: c.kind === "update" ? ("update" as const) : ("correction" as const),
-    }))
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+function mapCorrections(entries: GqlPost["noaCorrections"]): Post["corrections"] {
+  if (!entries?.length) return undefined;
+  return entries
+    .flatMap(({ date, note }) =>
+      date && Number.isFinite(Date.parse(date)) && note?.trim()
+        ? [{ date, note: note.trim(), kind: "correction" as const }]
+        : [],
+    )
+    .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
 }
 
 function mapSponsor(sponsor?: GqlSponsor | null): Post["sponsor"] {
@@ -224,7 +223,7 @@ function mapGraphQLPost(raw: GqlPost, country: CountryCode | string): Post {
     categories: (raw.categories?.nodes ?? []).map(mapTerm),
     tags: (raw.tags?.nodes ?? []).map(mapTerm),
     author: mapAuthor(raw.author?.node),
-    corrections: mapCorrections(raw.corrections),
+    corrections: mapCorrections(raw.noaCorrections),
     sponsor: mapSponsor(
       raw.noaSponsored == null
         ? raw.sponsor
@@ -257,17 +256,17 @@ async function graphQL<T>(
     result.kind === "graphql_error" &&
     query.includes(NEWSROOM_FIELDS) &&
     result.errors.every(({ message }) =>
-      /Cannot query field ["']noa(Sponsored|SponsorName|AiHelped)["'] on type ["']Post["']/i.test(
+      /Cannot query field ["']noa(Sponsored|SponsorName|AiHelped|Corrections)["'] on type ["']Post["']/i.test(
         message,
       ),
     )
   ) {
-    result = await fetchWordPressGraphQL<T>(
-      country,
-      query.replace(NEWSROOM_FIELDS, ""),
-      variables,
-      options,
-    );
+    // The previous plugin already supplies disclosures. Keep them if
+    // only the newer corrections field is unavailable.
+    const withoutNotes = query.replace(CORRECTION_FIELDS, "");
+    const notesOnly = result.errors.every(({ message }) => message.includes("noaCorrections"));
+    const fallback = notesOnly ? withoutNotes : withoutNotes.replace(NEWSROOM_FIELDS, "");
+    result = await fetchWordPressGraphQL<T>(country, fallback, variables, options);
   }
 
   if (!result.ok) throw result.error;

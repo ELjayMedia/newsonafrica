@@ -75,3 +75,71 @@ describe("newsroom disclosures", () => {
     expect((await getPostBySlug("za", "story"))?.sponsor).toBeUndefined();
   });
 });
+
+describe("reader correction notes", () => {
+  it("queries the dated notes on the article and sorts the public changes newest first", async () => {
+    const fetch = vi.fn().mockResolvedValue(
+      Response.json({
+        data: {
+          post: {
+            ...article,
+            noaCorrections: [
+              { date: "2026-12-22T12:00:00Z", note: "Corrected the venue." },
+              { date: "2026-12-22T15:00:00Z", note: "Fixed the date.", name: "Private" },
+              { date: "invalid", note: "Discard invalid date" },
+              { date: "2026-12-23T12:00:00Z", note: "   " },
+            ],
+          },
+        },
+      }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const post = await getPostBySlug("sz", "story");
+    expect(JSON.parse(fetch.mock.calls[0]?.[1].body).query).toContain(
+      "noaCorrections { date note }",
+    );
+    expect(post?.corrections).toEqual([
+      { date: "2026-12-22T15:00:00Z", note: "Fixed the date.", kind: "correction" },
+      { date: "2026-12-22T12:00:00Z", note: "Corrected the venue.", kind: "correction" },
+    ]);
+  });
+
+  it("keeps sponsor and AI disclosures when only the new field is unavailable", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({
+          errors: [{ message: 'Cannot query field "noaCorrections" on type "Post".' }],
+        }),
+      )
+      .mockResolvedValueOnce(Response.json({ data: { post: article } }));
+    vi.stubGlobal("fetch", fetch);
+    const post = await getPostBySlug("sz", "story");
+    const retry = JSON.parse(fetch.mock.calls[1]?.[1].body).query;
+    expect(retry).not.toContain("noaCorrections");
+    expect(retry).toContain("noaSponsored noaSponsorName noaAiHelped");
+    expect(post?.sponsor?.isSponsored).toBe(true);
+    expect(post?.aiHelped).toBe(true);
+    expect(post?.corrections).toBeUndefined();
+  });
+
+  it("does not infer any label or correction from an older article's dates", async () => {
+    vi.stubGlobal("fetch", async () =>
+      Response.json({
+        data: {
+          post: {
+            databaseId: 8,
+            date: "2020-01-01",
+            modified: "2020-02-02",
+            noaCorrections: [],
+          },
+        },
+      }),
+    );
+    const post = await getPostBySlug("za", "archive");
+    expect(post?.sponsor).toBeUndefined();
+    expect(post?.aiHelped).toBe(false);
+    expect(post?.corrections).toBeUndefined();
+    expect(mapPostToContentIndexRow(post!).is_sponsored).toBe(false);
+  });
+});

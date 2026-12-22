@@ -282,32 +282,55 @@ syncs the Supabase `content_index`, which is what drives search and Most read.
 
 See the [editor workflow](../../docs/editorial-workflow.md) for the editorial steps.
 
-1. Apply `supabase/migrations/20261222000000_content_index_sponsorship.sql`
-   before updating the reader. It adds `is_sponsored` with a false default.
-   Search, suggestions and saved stories read this flag. WordPress stores
-   the sponsor name, AI disclosure and approval. No WordPress schema change
-   is needed.
-2. Review scheduled stories with the desk before enabling enforcement.
-   Existing published articles stay live. An unapproved scheduled article
-   returns to pending review when cron runs. To approve one, move it back
-   to draft, approve it and reschedule it.
-3. Install `noa-newsroom.php`, `noa-editor.js`, `noa-uploads.js` and the
-   updated `noa-reader-webhook.php` together in the persistent
-   `wp-content/mu-plugins/` directory. Keep WPGraphQL active. The webhook
-   now fires after metadata is saved. Check the reader fields
-   `noaSponsored`, `noaSponsorName` and `noaAiHelped` on each edition.
-4. Enable the updated reader before marking articles. Existing stories
-   default to both flags off. Flag any historical paid or AI-assisted
-   articles through editorial review. The webhook syncs each save. If
-   flags were populated before the reader update, refresh the affected
-   index rows using the [content sync procedure](../../docs/search.md).
+### Rollout by edition
 
-Approvers must have a nonblank WordPress display name and the capabilities
-to edit the article, edit other authors' posts and publish posts. This
-includes standard Editors and Administrators. An eligible editor may
-approve their own article. Protected post meta `_noa_editor_approval`
-stores the latest editor ID, name, UTC timestamp and reviewed version.
-The public GraphQL fields omit review data.
+1. Identify the desk's sign-off editors and review the scheduled queue before
+   enabling the plugin. Approvals recorded by the previous version need fresh
+   sign-off. A scheduled story without valid approval goes to pending review
+   when cron runs.
+2. The original `supabase/migrations/20261222000000_content_index_sponsorship.sql`
+   adds `is_sponsored` with a false default for search, suggestions and bookmarks.
+   The sign-off and correction changes require no additional SQL migration.
+   The original migration must precede the reader's first rollout.
+3. Install `noa-newsroom.php`, `noa-editor.js`, `noa-uploads.js` and
+   `noa-reader-webhook.php` together in the persistent `wp-content/mu-plugins/`
+   directory. Keep WPGraphQL active. Load each edition's dashboard to register
+   the **Sign-off editor** role on that site. No accounts receive it automatically.
+4. In each edition's **Users → All Users**, select the intended accounts, choose
+   **Sign-off editor** from **Change role to** and apply the change. Check each
+   user's display name. The role starts with that site's Editor permissions.
+   WordPress's role selector replaces the existing role. To preserve another
+   role, a network operator can use `wp user add-role <login> noa_sign_off_editor --url=<edition-url>`.
+   Confirm assignments in each edition separately.
+5. Have a sign-off editor return affected scheduled stories to draft, review
+   and approve the saved copy, then reschedule. Recheck the queue when
+   removing the role from anyone with outstanding approvals.
+6. Verify the updated reader and the fields `noaSponsored`, `noaSponsorName`,
+   `noaAiHelped` and `noaCorrections { date note }` on each edition. The webhook
+   fires after the final metadata and correction note are saved.
+
+**Leave the archive alone.** Existing published stories stay live. Both
+disclosure flags stay off and their controls are hidden on archived stories,
+including during corrections. Do not backfill labels or create approvals on
+historical posts as part of rollout.
+
+### Desk checks
+
+- A writer, ordinary Editor or Administrator without the assigned role cannot
+  approve. An assigned sign-off editor can approve their own saved draft.
+  WordPress checks the approved version and role again before scheduling and
+  publication. A different user with publication privileges can publish an
+  already approved version.
+- For a live correction, the sign-off editor fills **What changed?** with up to
+  280 characters and selects **Update**. That action records approval. Each
+  dated correction appears above the article body, newest first. Verify that
+  unrelated saves do not add notes and that the next note starts blank.
+- Protected post meta `_noa_editor_approval` holds the latest approval with
+  editor ID, display name, role, UTC timestamp and version. Each
+  `_noa_correction` record retains the approval and text for that change.
+  Only the date and note are exposed through WPGraphQL.
+- Test on a disposable copy of the site with the reader webhook unconfigured.
+  Check a missing note, a changed draft and a revoked role as well as success.
 
 Upload confirmation is a human attestation. Both upload and sideload
 filters require the authenticated uploader to submit `noa_real_media=1`
@@ -326,5 +349,5 @@ afterwards. Run from the repository root.
 ```sh
 NOA_TEST_WP=/path/to/disposable/wordpress php infra/wordpress-cms/tests/newsroom.php
 pnpm test:coverage
-NEXT_PUBLIC_ADS_ENABLED=0 pnpm test:e2e e2e/article.spec.ts
+NEXT_PUBLIC_ADS_ENABLED=0 pnpm test:e2e
 ```

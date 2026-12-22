@@ -36,8 +36,7 @@ export interface AuthorSummary {
 
 /**
  * A dated correction or post-publication update note surfaced on the article
- * (NOA-139). Populated from a WordPress custom field once exposed via WPGraphQL;
- * absent until then, so the field is optional.
+ * (NOA-139, NOA-209). WPGraphQL returns the public note and its timestamp.
  */
 export interface CorrectionEntry {
   /** ISO date the correction/update was made. */

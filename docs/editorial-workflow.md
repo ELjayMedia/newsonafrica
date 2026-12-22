@@ -8,19 +8,18 @@ Supabase content index — so an editorial action has a technical tail. See
 [caching-strategy.md](./caching-strategy.md) and [data-flow.md](./data-flow.md)
 for the mechanics referenced here.
 
-> **Scope of this doc.** It documents the *recommended* workflow and the system
-> behaviour that supports it. A few points are genuine newsroom-policy calls
-> (marked **Editorial decision**) that the editor owns; the technical work
-> needed to support the recommended answers is captured in
-> [§6 Follow-ups](#6-technical-follow-ups).
+The newsroom controls below apply to WordPress articles in each edition.
+The [CMS rollout guide](../infra/wordpress-cms/README.md#newsroom-controls-noa-206-and-noa-209)
+covers role assignment, scheduled stories and local tests.
 
 ## 1. Roles
 
 | Role | Responsibility |
 | ---- | -------------- |
 | **Author / reporter** | Drafts the article, adds category, tags, featured image, excerpt; submits for review. |
-| **Editor** | Reviews, edits, sets the canonical metadata, and publishes. Owns corrections policy. |
-| **Publisher/duty editor** | Handles out-of-hours updates and approves the saved draft before publishing. |
+| **Editor** | Reviews drafts, sets the canonical metadata and can publish approved copy. |
+| **Sign-off editor** | Approves the saved version, including their own articles, and makes live corrections. |
+| **Publisher/duty editor** | Obtains sign-off for urgent stories. Duty editors can approve only when assigned the sign-off role. |
 
 One WordPress site per edition; a story published on `sz` is independent of `za`
 and `ng` (term IDs and post IDs are edition-specific — this is why the webhook
@@ -38,12 +37,13 @@ and cache tags are always edition-scoped).
    captions. Check that work before approval. Upload only real news photos or
    footage and confirm each upload. Check the origin of existing library media
    and external embeds as well. Never use AI-generated news images or footage.
-3. **Review.** Save the draft or submit for pending review. A named editor
+   Leave both flags off for older articles. No retrospective labelling is needed.
+3. **Review.** Save the draft or submit for pending review. A sign-off editor
    selects **Approve saved version**. In the classic editor, tick the approval
    box and save the draft first. The Newsroom panel shows the editor and UTC
    time. Changes to the title, copy, excerpt, byline, featured image or
    disclosures require another approval before publishing or scheduling.
-4. **Publish.** Set the approved post to `Published`.
+4. **Publish or schedule.** WordPress verifies sign-off again at publication.
    - WordPress fires the `wp_after_insert_post` hook → `POST /api/webhooks/wordpress`
      (`action: "post_published"`, with `country` = edition).
    - The webhook **revalidates** the affected cache tags (`home`, `posts`, the
@@ -59,44 +59,24 @@ and cache tags are always edition-scoped).
 
 ## 3. Updates & corrections (after publish)
 
-A named editor can correct live copy in place. Selecting **Update** approves
-the revision and records the editor and time again. This fires the same webhook with
-`action: "post_updated"`. Technically this is seamless: the same tags are
-revalidated and the `content_index` row is re-synced, so the updated title,
-body, image, or taxonomy propagates within seconds. **No manual cache flush or
-re-deploy is needed.**
+1. A **sign-off editor** edits the live story in place. Changes to the title,
+   article text, excerpt, byline, featured image or disclosures require a note.
+2. In **Newsroom → What changed?**, write a short sentence explaining the
+   correction. For example, “The meeting took place in Mbabane on Friday.”
+   Readers see this text, so omit internal instructions and staff details.
+3. Select **Update**. This approves the revision in the same step. WordPress
+   records the editor's name and UTC time. The reader displays **Correction ·
+   Updated**, the date and the explanation above the story. Earlier notes stay
+   visible. Saving an unrelated setting creates no correction.
 
-The distinction that matters is **editorial, not technical** — how transparent
-the change is to the reader:
-
-| Change type | What to do | Reader-visible note? |
-| ----------- | ---------- | -------------------- |
-| **Typo / formatting / non-substantive** | Edit in place. | No. |
-| **Substantive update** (new development on a running story) | Edit in place; consider an "Updated" line or an *Update:* paragraph at the top. | Recommended. |
-| **Correction** (fixing a factual error) | Edit in place **and** append a dated correction note. | **Yes — required** (see below). |
-
-**Editorial decision — corrections transparency.** Newsroom best practice
-(and reader trust) is that factual corrections carry a **visible, dated
-correction note** on the article ("Correction, 10 July 2026: an earlier version
-stated…"). The recommended policy is:
-
-- **Corrections and clarifications** get a visible dated note appended to the
-  article body (or a dedicated corrections block — see §6).
-- **Substantive updates** to a developing story get a visible "Updated" line.
-- **Minor fixes** need no note.
-
-The system already records the machine-readable side of this: every update sets
-`modifiedTime` (OpenGraph) and `dateModified` (`NewsArticle` JSON-LD) from the
-post's `updatedAt`, so search engines and aggregators see the revision even
-before we render it visibly. The **human-visible** correction note is currently
-authored inside the article body; a structured correction component is a
-proposed follow-up (§6).
+The `post_updated` webhook refreshes the article and the search index. The
+article's modification date also feeds OpenGraph and structured data.
 
 ## 4. Urgent / breaking updates
 
 For breaking news the priority is speed with a clear audit trail:
 
-1. Have the duty editor approve a short, accurate first version and publish it.
+1. Get a sign-off editor to approve a short, accurate first version before publication.
 2. Update the **same** post as the story develops — do **not** create duplicate
    articles for the same event (duplicates fragment search, most-read, bookmarks
    and comments, which all key on `(edition_code, wp_post_id)`).
@@ -120,42 +100,11 @@ What currently renders on an article page (`app/[countryCode]/article/[slug]`):
 | Primary category | `post.categories[0]` | Badge + breadcrumb + JSON-LD `section` |
 | Author | `post.author` | Byline (name links to author page) + JSON-LD author |
 | **Published date** | `post.publishedAt` | Visible `<time>` in the header + JSON-LD `datePublished` |
-| **Updated date** | `post.updatedAt` | JSON-LD `dateModified` + OG `modifiedTime` **only — not visible** |
+| **Updated date** | `post.updatedAt` | Visible for meaningful changes, plus JSON-LD `dateModified` and OG `modifiedTime` |
+| Correction notes | `post.corrections` | Dated reader notes above the story |
 | Featured image | `post.featuredImage` (url + alt) | Hero image + OG image |
 | Tags | `post.tags` | Tag chips (link to tag pages) |
 | Excerpt | `post.excerpt` | Meta description + OG/Twitter description |
 
 **Required at publish:** title, one primary category, byline, featured image
 (with alt text), excerpt. **Recommended:** tags for discoverability.
-
-**Gap:** the *updated* date and any correction note are not rendered visibly
-today — only in metadata. If the corrections policy in §3 is adopted, the
-front-end needs a visible "Updated" timestamp and/or a correction block (§6).
-
-## 6. Technical follow-ups
-
-Captured per the NOA-24 AC ("technical implications … captured as follow-up
-tasks if needed"):
-
-1. **Visible "Updated" timestamp + correction note on article pages.** Render
-   `post.updatedAt` when it meaningfully post-dates `publishedAt`, and add a
-   structured correction/update block (dated) editors can populate — so the
-   visible note matches the JSON-LD `dateModified` we already emit. → *new
-   ticket.*
-2. **(Optional) Editorial fields for corrections in WordPress.** A custom field
-   / block for "correction note" so the note is structured data rather than
-   free-text in the body, enabling consistent rendering and future audit. →
-   *new ticket, depends on (1).*
-
-For the newsroom plugin, migration and test instructions, see the [CMS guide](../infra/wordpress-cms/README.md#newsroom-controls-noa-206-and-noa-209).
-
-## Summary
-
-- **Publish/update/correct = edit in WordPress and save.** The webhook does the
-  rest (cache revalidation + search sync) automatically, edition-scoped.
-- **Update the same post; don't duplicate** — engagement and search key on
-  `(edition_code, wp_post_id)`.
-- **Corrections should carry a visible dated note** (editorial policy); the
-  machine-readable `dateModified` is already emitted, the visible note is the
-  follow-up in §6.
-- Ticket links/comments to **NOA-4** (editorial epic) as required by the AC.

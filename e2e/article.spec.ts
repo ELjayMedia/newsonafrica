@@ -25,6 +25,7 @@ test.describe("article page", () => {
     const header = page.locator("article > header");
     await expect(header.getByText("Sponsored", { exact: true })).toHaveCount(0);
     await expect(header.getByLabel("AI disclosure")).toHaveCount(0);
+    await expect(page.getByLabel("Corrections and updates")).toHaveCount(0);
   });
 });
 
@@ -46,5 +47,13 @@ for (const width of [390, 1280]) {
     await expect(header.getByText("Sponsored", { exact: true })).toBeVisible();
     await expect(header.getByText("Paid partnership with Example Partner")).toBeVisible();
     await expect(header.getByLabel("AI disclosure")).toContainText("An editor checked it.");
+    const correction = page.getByLabel("Corrections and updates");
+    await expect(correction).toBeVisible();
+    await expect(correction).toContainText("Correction · Updated");
+    await expect(correction).toContainText("The meeting was on Friday, not Thursday.");
+    await expect(correction.locator("time")).toHaveAttribute(
+      "datetime",
+      "2026-01-04T12:00:00.000Z",
+    );
   });
 }

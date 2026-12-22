@@ -1,10 +1,10 @@
 /* global wp */
 (() => {
   const { createElement: h, useState } = wp.element;
-  const { CheckboxControl, TextControl, Button, Notice } = wp.components;
+  const { CheckboxControl, TextControl, TextareaControl, Button, Notice } = wp.components;
 
   function Newsroom() {
-    const { id, meta, review, dirty, status } = wp.data.useSelect((select) => {
+    const { id, meta, review, dirty, status, correction } = wp.data.useSelect((select) => {
       const editor = select("core/editor");
       return {
         id: editor.getCurrentPostId(),
@@ -12,6 +12,7 @@
         review: editor.getCurrentPostAttribute("noaReview"),
         dirty: editor.isEditedPostDirty() || editor.isSavingPost(),
         status: editor.getCurrentPostAttribute("status"),
+        correction: editor.getEditedPostAttribute("noaCorrection") || "",
       };
     }, []);
     const [approval, setApproval] = useState(null);
@@ -42,24 +43,27 @@
     return h(
       wp.editor.PluginDocumentSettingPanel,
       { name: "noa-newsroom", title: "Newsroom" },
-      h(CheckboxControl, {
-        label: "Sponsored",
-        checked: !!meta._noa_sponsored,
-        onChange: change("_noa_sponsored"),
-      }),
-      meta._noa_sponsored &&
+      !review?.archive &&
+        h(CheckboxControl, {
+          label: "Sponsored",
+          checked: !!meta._noa_sponsored,
+          onChange: change("_noa_sponsored"),
+        }),
+      !review?.archive &&
+        meta._noa_sponsored &&
         h(TextControl, {
           label: "Sponsor name",
           value: meta._noa_sponsor_name || "",
           required: true,
           onChange: change("_noa_sponsor_name"),
         }),
-      h(CheckboxControl, {
-        label: "AI helped",
-        checked: !!meta._noa_ai_helped,
-        onChange: change("_noa_ai_helped"),
-        help: "Drafting, summarising, translating or captions. An editor must check the work.",
-      }),
+      !review?.archive &&
+        h(CheckboxControl, {
+          label: "AI helped",
+          checked: !!meta._noa_ai_helped,
+          onChange: change("_noa_ai_helped"),
+          help: "Drafting, summarising, translating or captions. A sign-off editor must check the work.",
+        }),
       missingName && h("p", null, "Enter a sponsor name before approval."),
       record && !dirty
         ? h("p", null, `Approved by ${record.name} · ${record.at}`)
@@ -67,14 +71,19 @@
             h(
               "p",
               null,
-              "Save the draft and have an editor approve it before publishing or scheduling.",
+              "Save the draft and have a sign-off editor approve it before publishing or scheduling.",
             ),
       status === "publish" &&
-        h(
-          "p",
-          null,
-          "Only a named editor can change live copy. Updating approves the revised article.",
-        ),
+        (review?.canApprove
+          ? h(TextareaControl, {
+              label: "What changed? (Shown to readers)",
+              help: "Describe the correction in one short sentence. Updating the story records your approval.",
+              maxLength: 280,
+              value: correction,
+              onChange: (value) =>
+                wp.data.dispatch("core/editor").editPost({ noaCorrection: value }),
+            })
+          : h("p", null, "Only a sign-off editor can correct this story.")),
       review?.canApprove &&
         ["draft", "pending", "private"].includes(status) &&
         h(

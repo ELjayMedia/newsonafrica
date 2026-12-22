@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
  * Dated correction / update notes on an article (NOA-139). Rendered as a
  * visually distinct block (amber, left-ruled) so it never reads as body copy or
  * an editorial badge, per the corrections policy in docs/editorial-workflow.md.
- * Its dates line up with the `dateModified` we emit in the article JSON-LD.
+ * Each entry carries its own approval time, independent of subsequent edits.
  */
 export interface CorrectionNoticeProps {
   entries: CorrectionEntry[];
@@ -28,10 +28,10 @@ export function CorrectionNotice({ entries, className }: CorrectionNoticeProps) 
       {entries.map((entry, index) => (
         <p key={`${entry.date}-${index}`} className="body-sm">
           <span className="font-semibold">
-            {entry.kind === "correction" ? "Correction" : "Update"}
-            {entry.date ? <>, <time dateTime={entry.date}>{formatDate(entry.date)}</time></> : null}:
-          </span>{" "}
-          {entry.note}
+            {entry.kind === "correction" ? "Correction · Updated" : "Updated"}{" "}
+            <time dateTime={entry.date}>{formatDate(entry.date)}</time>
+          </span>
+          <span className="block">{entry.note}</span>
         </p>
       ))}
     </aside>
