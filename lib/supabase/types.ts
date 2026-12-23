@@ -308,6 +308,11 @@ export type NewsletterSubscriberInsert = Pick<NewsletterSubscriberRow, "email"> 
     >
   >;
 
+/** NOA-147: confirm and unsubscribe also set their timestamps. */
+export type NewsletterSubscriberUpdate = Partial<
+  Omit<NewsletterSubscriberInsert, "email"> & Pick<NewsletterSubscriberRow, "confirmed_at" | "unsubscribed_at">
+>;
+
 export type SearchQueryLogRow = {
   id: string;
   query: string;
@@ -564,7 +569,7 @@ export type Database = {
       newsletter_subscribers: {
         Row: NewsletterSubscriberRow;
         Insert: NewsletterSubscriberInsert;
-        Update: Partial<NewsletterSubscriberInsert>;
+        Update: NewsletterSubscriberUpdate;
         Relationships: [];
       };
       search_query_log: {
