@@ -237,6 +237,36 @@ export type MostReadRow = {
 
 export type NewsletterStatus = "pending" | "confirmed" | "unsubscribed";
 
+/** NOA-202: browser push subscription for breaking-news alerts. */
+export type PushSubscriptionRow = {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  edition_code: string | null;
+  last_success_at: string | null;
+  failure_count: number;
+};
+
+export type PushSubscriptionInsert = Pick<PushSubscriptionRow, "endpoint" | "p256dh" | "auth"> &
+  Partial<Pick<PushSubscriptionRow, "edition_code" | "updated_at" | "last_success_at" | "failure_count">>;
+
+/** NOA-202: one breaking-news alert sent (edition + WordPress post). */
+export type PushNotificationSentRow = {
+  id: string;
+  sent_at: string;
+  edition_code: string;
+  wp_post_id: number;
+  title: string | null;
+  recipients: number;
+  delivered: number;
+};
+
+export type PushNotificationSentInsert = Pick<PushNotificationSentRow, "edition_code" | "wp_post_id"> &
+  Partial<Pick<PushNotificationSentRow, "title" | "recipients" | "delivered">>;
+
 export type NewsletterSubscriberRow = {
   id: string;
   email: string;
@@ -558,6 +588,18 @@ export type Database = {
         Row: AdEventRow;
         Insert: AdEventInsert;
         Update: Partial<AdEventInsert>;
+        Relationships: [];
+      };
+      push_subscriptions: {
+        Row: PushSubscriptionRow;
+        Insert: PushSubscriptionInsert;
+        Update: Partial<PushSubscriptionInsert>;
+        Relationships: [];
+      };
+      push_notifications_sent: {
+        Row: PushNotificationSentRow;
+        Insert: PushNotificationSentInsert;
+        Update: Partial<PushNotificationSentInsert>;
         Relationships: [];
       };
       commercial_enquiries: {
