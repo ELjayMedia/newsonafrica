@@ -237,6 +237,25 @@ export type MostReadRow = {
 
 export type NewsletterStatus = "pending" | "confirmed" | "unsubscribed";
 
+/** NOA-213: one stringer-pay signal per published story (service role only). */
+export type StoryPublishedSignalRow = {
+  edition_code: string;
+  wp_post_id: number;
+  event_id: string;
+  status: "sending" | "sent";
+  created_at: string;
+  sent_at: string | null;
+};
+
+export type StoryPublishedSignalInsert = {
+  edition_code: string;
+  wp_post_id: number;
+  event_id: string;
+  status?: "sending" | "sent";
+  created_at?: string;
+  sent_at?: string | null;
+};
+
 /** NOA-202: browser push subscription for breaking-news alerts. */
 export type PushSubscriptionRow = {
   id: string;
@@ -539,6 +558,12 @@ export type Database = {
         Row: CommentRow;
         Insert: CommentInsert;
         Update: CommentUpdate;
+        Relationships: [];
+      };
+      story_published_signals: {
+        Row: StoryPublishedSignalRow;
+        Insert: StoryPublishedSignalInsert;
+        Update: Partial<StoryPublishedSignalInsert>;
         Relationships: [];
       };
       newsletter_subscribers: {
