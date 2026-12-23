@@ -1,5 +1,6 @@
 "use client";
 
+import { SponsoredLabel } from "@/components/article/sponsored-label";
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
 
@@ -222,7 +223,10 @@ export function SearchBox({ className, placeholder = "Search news…", autoFocus
               index === activeIndex ? "bg-accent text-accent-foreground" : "text-foreground",
             )}
           >
-            <span className="line-clamp-2">{suggestion.title}</span>
+            <span className="line-clamp-2">
+              <SponsoredLabel show={suggestion.isSponsored} />
+              {suggestion.title}
+            </span>
           </li>
         ))}
       </ul>

@@ -31,6 +31,7 @@ export interface BookmarkedArticle {
   wpPostId: number;
   slug: string;
   savedAt: string;
+  isSponsored: boolean;
   /** `/{country}/article/{slug}` — from the index when available, rebuilt from the snapshot otherwise. */
   url: string;
   /** Null when the article is not (yet) in the content index. */
@@ -100,14 +101,14 @@ export async function listBookmarks(): Promise<BookmarkedArticle[] | null> {
 
     const indexRows = new Map<
       string,
-      { title: string; excerpt: string | null; url_path: string; featured_image_url: string | null; published_at: string }
+      { is_sponsored: boolean; title: string; excerpt: string | null; url_path: string; featured_image_url: string | null; published_at: string }
     >();
 
     await Promise.all(
       Array.from(byCountry.entries()).map(async ([country, wpPostIds]) => {
         const { data: rows, error: indexError } = await supabase
           .from("content_index")
-          .select("wp_post_id, title, excerpt, url_path, featured_image_url, published_at")
+          .select("wp_post_id, is_sponsored, title, excerpt, url_path, featured_image_url, published_at")
           .eq("edition_code", country)
           .in("wp_post_id", wpPostIds);
 
@@ -130,6 +131,7 @@ export async function listBookmarks(): Promise<BookmarkedArticle[] | null> {
         wpPostId: bookmark.wp_post_id,
         slug,
         savedAt: bookmark.created_at,
+        isSponsored: indexed?.is_sponsored === true,
         // Prefer the live index for a fresh URL/title; fall back to the
         // snapshot the bookmark row carries (content_index may not have the
         // article, e.g. before/while the backfill runs).

@@ -11,6 +11,7 @@
  */
 
 export type ContentIndexRow = {
+  is_sponsored: boolean;
   id: string;
   wp_post_id: number;
   edition_code: string;

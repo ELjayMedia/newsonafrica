@@ -18,6 +18,7 @@ export function mapPostToContentIndexRow(post: Post): ContentIndexInsert {
     slug: post.slug,
     url_path: getArticleUrl(post.country, post.slug),
     title: post.title,
+    is_sponsored: post.sponsor?.isSponsored === true,
     excerpt: post.excerpt || null,
     content_plain: stripHtml(post.content).slice(0, MAX_CONTENT_PLAIN_LENGTH) || null,
     author: post.author?.name ?? null,

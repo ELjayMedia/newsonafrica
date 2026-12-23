@@ -18,6 +18,10 @@ import { decodeHtmlEntities, stripHtml } from "@/lib/wordpress/html";
 
 const REVALIDATE_SECONDS = 60;
 
+// Some editions may still have the core WPGraphQL schema during rollout.
+const NEWSROOM_FIELDS = "noaSponsored noaSponsorName noaAiHelped";
+const CORRECTION_FIELDS = "noaCorrections { date note }";
+
 const POST_FIELDS = /* GraphQL */ `
   databaseId
   slug
@@ -61,10 +65,7 @@ const POST_FIELDS = /* GraphQL */ `
       }
     }
   }
-  # Keep the core post query compatible with every production edition.
-  # Optional CMS extensions (corrections / sponsor metadata) must be queried
-  # through capability-aware enrichment rather than making the entire feed fail
-  # when an edition has not installed the extension yet (NOA-179/182).
+  ${NEWSROOM_FIELDS}
 `;
 
 const POSTS_LIST_QUERY = /* GraphQL */ `
@@ -100,6 +101,7 @@ const POST_BY_SLUG_QUERY = /* GraphQL */ `
   query PostBySlug($slug: ID!) {
     post(id: $slug, idType: SLUG) {
       ${POST_FIELDS}
+      ${CORRECTION_FIELDS}
     }
   }
 `;
@@ -119,7 +121,7 @@ type GqlAuthor = {
   slug?: string | null;
   avatar?: { url?: string | null } | null;
 };
-type GqlCorrection = { date?: string | null; note?: string | null; kind?: string | null };
+type GqlCorrection = { date?: string | null; note?: string | null };
 type GqlSponsor = {
   isSponsored?: boolean | null;
   sponsorName?: string | null;
@@ -146,8 +148,11 @@ type GqlPost = {
   categories?: { nodes?: GqlTerm[] | null } | null;
   tags?: { nodes?: GqlTerm[] | null } | null;
   author?: { node?: GqlAuthor | null } | null;
-  corrections?: { nodes?: GqlCorrection[] | null } | null;
+  noaCorrections?: GqlCorrection[] | null;
   sponsor?: GqlSponsor | null;
+  noaSponsored?: boolean | null;
+  noaSponsorName?: string | null;
+  noaAiHelped?: boolean | null;
 };
 
 type PostsListData = {
@@ -173,18 +178,15 @@ function mapAuthor(author?: GqlAuthor | null): AuthorSummary | null {
   };
 }
 
-function mapCorrections(
-  corrections?: { nodes?: GqlCorrection[] | null } | null,
-): Post["corrections"] {
-  if (!corrections?.nodes?.length) return undefined;
-  return corrections.nodes
-    .filter((c) => c.date && c.note && c.kind)
-    .map((c) => ({
-      date: c.date!,
-      note: c.note!,
-      kind: c.kind === "update" ? ("update" as const) : ("correction" as const),
-    }))
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+function mapCorrections(entries: GqlPost["noaCorrections"]): Post["corrections"] {
+  if (!entries?.length) return undefined;
+  return entries
+    .flatMap(({ date, note }) =>
+      date && Number.isFinite(Date.parse(date)) && note?.trim()
+        ? [{ date, note: note.trim(), kind: "correction" as const }]
+        : [],
+    )
+    .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
 }
 
 function mapSponsor(sponsor?: GqlSponsor | null): Post["sponsor"] {
@@ -193,7 +195,7 @@ function mapSponsor(sponsor?: GqlSponsor | null): Post["sponsor"] {
     isSponsored: true,
     sponsorName: sponsor.sponsorName ?? "Sponsor",
     sponsorTier: sponsor.sponsorTier ?? undefined,
-    disclosureLabel: sponsor.disclosureLabel ?? "Paid partnership",
+    disclosureLabel: sponsor.disclosureLabel ?? "",
     campaignId: sponsor.campaignId ?? undefined,
   };
 }
@@ -221,8 +223,13 @@ function mapGraphQLPost(raw: GqlPost, country: CountryCode | string): Post {
     categories: (raw.categories?.nodes ?? []).map(mapTerm),
     tags: (raw.tags?.nodes ?? []).map(mapTerm),
     author: mapAuthor(raw.author?.node),
-    corrections: mapCorrections(raw.corrections),
-    sponsor: mapSponsor(raw.sponsor),
+    corrections: mapCorrections(raw.noaCorrections),
+    sponsor: mapSponsor(
+      raw.noaSponsored == null
+        ? raw.sponsor
+        : { isSponsored: raw.noaSponsored, sponsorName: raw.noaSponsorName },
+    ),
+    aiHelped: raw.noaAiHelped === true,
   };
 }
 
@@ -238,12 +245,29 @@ async function graphQL<T>(
   variables: Record<string, unknown>,
   tags: string[],
   operationName: string,
+  revalidate = REVALIDATE_SECONDS,
 ): Promise<T> {
-  const result = await fetchWordPressGraphQL<T>(country, query, variables, {
-    tags,
-    revalidate: REVALIDATE_SECONDS,
-    operationName,
-  });
+  const options = { tags, revalidate, operationName };
+  let result = await fetchWordPressGraphQL<T>(country, query, variables, options);
+  // Only retry schema validation failures for our fields. Transport or resolver
+  // errors must not silently turn a paid article into an ordinary one.
+  if (
+    !result.ok &&
+    result.kind === "graphql_error" &&
+    query.includes(NEWSROOM_FIELDS) &&
+    result.errors.every(({ message }) =>
+      /Cannot query field ["']noa(Sponsored|SponsorName|AiHelped|Corrections)["'] on type ["']Post["']/i.test(
+        message,
+      ),
+    )
+  ) {
+    // The previous plugin already supplies disclosures. Keep them if
+    // only the newer corrections field is unavailable.
+    const withoutNotes = query.replace(CORRECTION_FIELDS, "");
+    const notesOnly = result.errors.every(({ message }) => message.includes("noaCorrections"));
+    const fallback = notesOnly ? withoutNotes : withoutNotes.replace(NEWSROOM_FIELDS, "");
+    result = await fetchWordPressGraphQL<T>(country, fallback, variables, options);
+  }
 
   if (!result.ok) throw result.error;
   return result.data;
@@ -428,7 +452,8 @@ export async function getPostBySlug(
     "PostBySlug",
   );
 
-  return data.post ? mapGraphQLPost(data.post, country) : null;
+  if (!data.post || (data.post.status && data.post.status.toLowerCase() !== "publish")) return null;
+  return mapGraphQLPost(data.post, country);
 }
 
 export async function getPostBySlugWithFallback(
@@ -456,7 +481,8 @@ export async function getPostById(country: CountryCode | string, id: number): Pr
     "PostById",
   );
 
-  return data.post ? mapGraphQLPost(data.post, country) : null;
+  if (!data.post || (data.post.status && data.post.status.toLowerCase() !== "publish")) return null;
+  return mapGraphQLPost(data.post, country);
 }
 
 /** WPGraphQL refuses `first` above 100 (its default max query amount). */
@@ -503,18 +529,18 @@ export async function listPostsForSync(
   let sourceHasMore = false;
   // Fetch until we hold one item past the window (to know if there's a next page).
   while (more && nodes.length <= end) {
-    const result: Awaited<ReturnType<typeof fetchWordPressGraphQL<SyncPage>>> =
-      await fetchWordPressGraphQL<SyncPage>(
-        country,
-        POSTS_SYNC_QUERY,
-        { first: SYNC_CHUNK, after },
-        { tags: [cacheTags.posts(country)], revalidate: 0, operationName: "PostsSync" },
-      );
-    if (!result.ok) throw result.error;
-    const chunk = result.data.posts?.nodes ?? [];
+    const data: SyncPage = await graphQL<SyncPage>(
+      country,
+      POSTS_SYNC_QUERY,
+      { first: SYNC_CHUNK, after },
+      [cacheTags.posts(country)],
+      "PostsSync",
+      0,
+    );
+    const chunk = data.posts?.nodes ?? [];
     nodes.push(...chunk);
-    after = result.data.posts?.pageInfo?.endCursor ?? null;
-    sourceHasMore = Boolean(result.data.posts?.pageInfo?.hasNextPage);
+    after = data.posts?.pageInfo?.endCursor ?? null;
+    sourceHasMore = Boolean(data.posts?.pageInfo?.hasNextPage);
     more = sourceHasMore && Boolean(after) && chunk.length > 0;
   }
 
@@ -529,6 +555,7 @@ const EXISTING_SLUGS_QUERY = /* GraphQL */ `
     posts(first: $first, where: { status: PUBLISH, nameIn: $slugs }) {
       nodes {
         slug
+        ${NEWSROOM_FIELDS}
       }
     }
   }
@@ -539,17 +566,21 @@ const EXISTING_SLUGS_QUERY = /* GraphQL */ `
  * stories that only survive in the Supabase index (e.g. lost in the archive
  * rebuild) before linking to them.
  */
-export async function getExistingPostSlugs(
+export async function getPublishedSponsorshipBySlug(
   country: CountryCode | string,
   slugs: string[],
-): Promise<Set<string>> {
-  if (slugs.length === 0) return new Set();
-  const data = await graphQL<{ posts?: { nodes?: Array<{ slug?: string | null }> } }>(
+): Promise<Map<string, boolean>> {
+  if (slugs.length === 0) return new Map();
+  const data = await graphQL<{ posts?: { nodes?: GqlPost[] } }>(
     country,
     EXISTING_SLUGS_QUERY,
     { slugs, first: slugs.length },
     [cacheTags.posts(country)],
     "ExistingSlugs",
   );
-  return new Set((data.posts?.nodes ?? []).flatMap((n) => (n.slug ? [n.slug] : [])));
+  const published = new Map<string, boolean>();
+  for (const node of data.posts?.nodes ?? []) {
+    if (node.slug) published.set(node.slug, node.noaSponsored === true);
+  }
+  return published;
 }

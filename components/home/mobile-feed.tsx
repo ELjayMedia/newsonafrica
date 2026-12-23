@@ -1,3 +1,4 @@
+import { SponsoredLabel } from "@/components/article/sponsored-label";
 import { Fragment } from "react";
 import { StoryImage } from "@/components/story-image";
 import Link from "next/link";
@@ -54,6 +55,7 @@ function MobileLeadStory({ post }: { post: PostSummary }) {
 
         <h2 className="noa-hed text-2xl text-foreground">
           <Link href={href} className="transition-colors hover:text-primary">
+            <SponsoredLabel show={post.sponsor?.isSponsored} />
             {post.title}
           </Link>
         </h2>

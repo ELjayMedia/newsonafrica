@@ -57,6 +57,12 @@ function fixtureGraphQLPost(id) {
     status: "publish",
     date: iso,
     modified,
+    noaSponsored: id === 2,
+    noaSponsorName: id === 2 ? "Example Partner" : null,
+    noaAiHelped: id === 2,
+    noaCorrections: id === 2
+      ? [{ date: modified, note: "The meeting was on Friday, not Thursday." }]
+      : [],
     title: `Stub headline ${id}`,
     excerpt: `<p>Excerpt for stub headline ${id}.</p>`,
     content: `<p>Body for stub headline ${id}.</p>`,

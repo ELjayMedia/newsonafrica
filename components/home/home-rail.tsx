@@ -1,3 +1,4 @@
+import { SponsoredLabel } from "@/components/article/sponsored-label";
 import Link from "next/link";
 
 import { AdSlot } from "@/components/ads/ad-slot";
@@ -29,6 +30,7 @@ function MostRead({ posts }: { posts: MostReadPost[] }) {
             </span>
             <h3 className="story-hed min-w-0 flex-1 text-[0.9375rem] lg:text-[1.0625rem]">
               <Link href={post.url} className="transition-colors hover:text-primary">
+                <SponsoredLabel show={post.isSponsored} />
                 {post.title}
               </Link>
             </h3>

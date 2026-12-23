@@ -5,9 +5,9 @@ vi.mock("server-only", () => ({}));
 const rpc = vi.fn();
 vi.mock("@/lib/supabase/public", () => ({ createPublicClient: () => ({ rpc }) }));
 
-const getExistingPostSlugs = vi.fn();
+const getPublishedSponsorshipBySlug = vi.fn();
 vi.mock("@/lib/dal/posts", () => ({
-  getExistingPostSlugs: (...args: unknown[]) => getExistingPostSlugs(...args),
+  getPublishedSponsorshipBySlug: (...args: unknown[]) => getPublishedSponsorshipBySlug(...args),
 }));
 
 import { getMostReadPosts } from "@/lib/dal/most-read";
@@ -27,23 +27,30 @@ const row = (slug: string) => ({
 describe("getMostReadPosts", () => {
   beforeEach(() => {
     rpc.mockReset();
-    getExistingPostSlugs.mockReset();
+    getPublishedSponsorshipBySlug.mockReset();
   });
 
   it("drops stories the CMS no longer has and links by edition + slug", async () => {
     rpc.mockResolvedValue({ data: ["lost-1", "a", "lost-2", "b", "c"].map(row), error: null });
-    getExistingPostSlugs.mockResolvedValue(new Set(["a", "b", "c"]));
+    getPublishedSponsorshipBySlug.mockResolvedValue(
+      new Map([
+        ["a", true],
+        ["b", false],
+        ["c", false],
+      ]),
+    );
 
     const posts = await getMostReadPosts("sz", 2);
 
     expect(rpc).toHaveBeenCalledWith("most_read_content", { country_filter: "sz", limit_count: 6 });
     expect(posts.map((p) => p.slug)).toEqual(["a", "b"]);
+    expect(posts.map((p) => p.isSponsored)).toEqual([true, false]);
     expect(posts[0]!.url).toBe("/sz/article/a");
   });
 
   it("hides the module rather than linking blind when the CMS check fails", async () => {
     rpc.mockResolvedValue({ data: [row("a")], error: null });
-    getExistingPostSlugs.mockRejectedValue(new Error("cms down"));
+    getPublishedSponsorshipBySlug.mockRejectedValue(new Error("cms down"));
 
     await expect(getMostReadPosts("sz", 6)).resolves.toEqual([]);
   });

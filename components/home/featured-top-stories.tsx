@@ -1,3 +1,4 @@
+import { SponsoredLabel } from "@/components/article/sponsored-label";
 import Link from "next/link";
 import { StoryImage as Img } from "@/components/story-image";
 
@@ -62,6 +63,7 @@ export function FeaturedTopStories({ lead, side }: { lead: PostSummary; side: Po
           </div>
           <h1 className="noa-hed text-[1.625rem] text-foreground">
             <Link href={href} className="transition-colors hover:text-primary">
+              <SponsoredLabel show={lead.sponsor?.isSponsored} />
               {lead.title}
             </Link>
           </h1>
@@ -87,6 +89,7 @@ export function FeaturedTopStories({ lead, side }: { lead: PostSummary; side: Po
                   </Link>
                   <h2 className="story-hed line-clamp-3 text-[0.9375rem] lg:text-[1.0625rem]">
                     <Link href={sideHref} className="transition-colors hover:text-primary">
+                      <SponsoredLabel show={post.sponsor?.isSponsored} />
                       {post.title}
                     </Link>
                   </h2>

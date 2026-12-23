@@ -10,7 +10,7 @@ import { createLogger } from "@/lib/log";
 import { createPublicClient } from "@/lib/supabase/public";
 import type { CountryCode } from "@/lib/wordpress/countries";
 import type { MostReadPost } from "@/lib/dal/types";
-import { getExistingPostSlugs } from "@/lib/dal/posts";
+import { getPublishedSponsorshipBySlug } from "@/lib/dal/posts";
 import { getArticleUrl } from "@/lib/content-sync/article-url";
 
 const DEFAULT_LIMIT = 6;
@@ -65,7 +65,7 @@ export async function getMostReadPosts(
         const rows = data ?? [];
         // The index outlives the CMS (stories lost in the archive rebuild are
         // still counted), so only keep stories the edition still publishes.
-        const existing = await getExistingPostSlugs(
+        const existing = await getPublishedSponsorshipBySlug(
           country,
           rows.map((row) => row.slug),
         );
@@ -78,6 +78,7 @@ export async function getMostReadPosts(
             slug: row.slug,
             country: row.edition_code as CountryCode,
             title: row.title,
+            isSponsored: existing.get(row.slug) === true,
             excerpt: row.excerpt ?? "",
             // Build the link from the edition + CMS slug, not the stored path.
             url: getArticleUrl(row.edition_code, row.slug),

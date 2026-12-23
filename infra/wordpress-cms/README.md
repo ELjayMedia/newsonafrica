@@ -277,3 +277,77 @@ syncs the Supabase `content_index`, which is what drives search and Most read.
 - The reader needs `SUPABASE_SERVICE_ROLE_KEY` set at runtime to write the
   index. Without it the webhook still refreshes the cache, but the index
   sync fails and is logged.
+
+## Newsroom controls (NOA-206 and NOA-209)
+
+See the [editor workflow](../../docs/editorial-workflow.md) for the editorial steps.
+
+### Rollout by edition
+
+1. Identify the desk's sign-off editors and review the scheduled queue before
+   enabling the plugin. Approvals recorded by the previous version need fresh
+   sign-off. A scheduled story without valid approval goes to pending review
+   when cron runs.
+2. The original `supabase/migrations/20261222000000_content_index_sponsorship.sql`
+   adds `is_sponsored` with a false default for search, suggestions and bookmarks.
+   The sign-off and correction changes require no additional SQL migration.
+   The original migration must precede the reader's first rollout.
+3. Install `noa-newsroom.php`, `noa-editor.js`, `noa-uploads.js` and
+   `noa-reader-webhook.php` together in the persistent `wp-content/mu-plugins/`
+   directory. Keep WPGraphQL active. Load each edition's dashboard to register
+   the **Sign-off editor** role on that site. No accounts receive it automatically.
+4. In each edition's **Users → All Users**, select the intended accounts, choose
+   **Sign-off editor** from **Change role to** and apply the change. Check each
+   user's display name. The role starts with that site's Editor permissions.
+   WordPress's role selector replaces the existing role. To preserve another
+   role, a network operator can use `wp user add-role <login> noa_sign_off_editor --url=<edition-url>`.
+   Confirm assignments in each edition separately.
+5. Have a sign-off editor return affected scheduled stories to draft, review
+   and approve the saved copy, then reschedule. Recheck the queue when
+   removing the role from anyone with outstanding approvals.
+6. Verify the updated reader and the fields `noaSponsored`, `noaSponsorName`,
+   `noaAiHelped` and `noaCorrections { date note }` on each edition. The webhook
+   fires after the final metadata and correction note are saved.
+
+**Leave the archive alone.** Existing published stories stay live. Both
+disclosure flags stay off and their controls are hidden on archived stories,
+including during corrections. Do not backfill labels or create approvals on
+historical posts as part of rollout.
+
+### Desk checks
+
+- A writer, ordinary Editor or Administrator without the assigned role cannot
+  approve. An assigned sign-off editor can approve their own saved draft.
+  WordPress checks the approved version and role again before scheduling and
+  publication. A different user with publication privileges can publish an
+  already approved version.
+- For a live correction, the sign-off editor fills **What changed?** with up to
+  280 characters and selects **Update**. That action records approval. Each
+  dated correction appears above the article body, newest first. Verify that
+  unrelated saves do not add notes and that the next note starts blank.
+- Protected post meta `_noa_editor_approval` holds the latest approval with
+  editor ID, display name, role, UTC timestamp and version. Each
+  `_noa_correction` record retains the approval and text for that change.
+  Only the date and note are exposed through WPGraphQL.
+- Test on a disposable copy of the site with the reader webhook unconfigured.
+  Check a missing note, a changed draft and a revoked role as well as success.
+
+Upload confirmation is a human attestation. Both upload and sideload
+filters require the authenticated uploader to submit `noa_real_media=1`
+for images and video. External tools need a per-file confirmation and a
+multipart form submission. Existing attachments and embedded URLs do not
+go through the upload filters.
+
+### Local integration tests
+
+Use a disposable WordPress installation with WPGraphQL and the newsroom
+plugin installed. Set `WP_ENVIRONMENT_TYPE` to `local`, `WP_HTTP_BLOCK_EXTERNAL`
+to `true` and disable cron. Leave the reader webhook unconfigured.
+The tests create users, articles and schedules. Discard the test database
+afterwards. Run from the repository root.
+
+```sh
+NOA_TEST_WP=/path/to/disposable/wordpress php infra/wordpress-cms/tests/newsroom.php
+pnpm test:coverage
+NEXT_PUBLIC_ADS_ENABLED=0 pnpm test:e2e
+```

@@ -36,8 +36,7 @@ export interface AuthorSummary {
 
 /**
  * A dated correction or post-publication update note surfaced on the article
- * (NOA-139). Populated from a WordPress custom field once exposed via WPGraphQL;
- * absent until then, so the field is optional.
+ * (NOA-139, NOA-209). WPGraphQL returns the public note and its timestamp.
  */
 export interface CorrectionEntry {
   /** ISO date the correction/update was made. */
@@ -79,6 +78,7 @@ export interface Post {
   corrections?: CorrectionEntry[];
   /** Sponsor metadata (NOA-141). */
   sponsor?: SponsorInfo;
+  aiHelped?: boolean;
 }
 
 /** Lightweight post shape for listing surfaces (home feed, category feed, most-read). */
@@ -133,6 +133,7 @@ export interface PostListParams {
 
 /** A most-read entry (Supabase `most_read_content` RPC, NOA-89/NOA-87). */
 export interface MostReadPost {
+  isSponsored: boolean;
   id: string;
   wpPostId: number;
   slug: string;

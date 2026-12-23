@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getExistingPostSlugs } from "@/lib/dal/posts";
+import { getPublishedSponsorshipBySlug } from "@/lib/dal/posts";
 
 function mockGraphQL(data: unknown) {
   const fetchMock = vi
@@ -10,7 +10,7 @@ function mockGraphQL(data: unknown) {
   return fetchMock;
 }
 
-describe("getExistingPostSlugs", () => {
+describe("getPublishedSponsorshipBySlug", () => {
   const originalFetch = global.fetch;
   afterEach(() => {
     global.fetch = originalFetch;
@@ -19,12 +19,17 @@ describe("getExistingPostSlugs", () => {
 
   it("returns the slugs the edition's CMS still publishes", async () => {
     const fetchMock = mockGraphQL({
-      posts: { nodes: [{ slug: "a" }, { slug: null }, { slug: "c" }] },
+      posts: { nodes: [{ slug: "a", noaSponsored: true }, { slug: null }, { slug: "c" }] },
     });
 
-    const slugs = await getExistingPostSlugs("sz", ["a", "lost", "c"]);
+    const slugs = await getPublishedSponsorshipBySlug("sz", ["a", "lost", "c"]);
 
-    expect(slugs).toEqual(new Set(["a", "c"]));
+    expect(slugs).toEqual(
+      new Map([
+        ["a", true],
+        ["c", false],
+      ]),
+    );
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("https://cms.test.example/sz/graphql");
     expect(JSON.parse(String(init.body)).variables).toEqual({
@@ -36,13 +41,13 @@ describe("getExistingPostSlugs", () => {
   it("skips the CMS call when there are no slugs", async () => {
     const fetchMock = mockGraphQL({ posts: { nodes: [] } });
 
-    await expect(getExistingPostSlugs("sz", [])).resolves.toEqual(new Set());
+    await expect(getPublishedSponsorshipBySlug("sz", [])).resolves.toEqual(new Map());
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("treats a response without posts as none existing", async () => {
     mockGraphQL({});
 
-    await expect(getExistingPostSlugs("sz", ["a"])).resolves.toEqual(new Set());
+    await expect(getPublishedSponsorshipBySlug("sz", ["a"])).resolves.toEqual(new Map());
   });
 });
