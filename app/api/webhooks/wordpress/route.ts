@@ -14,7 +14,7 @@
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { revalidateTag } from "next/cache";
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 
 import { serverEnv } from "@/lib/env";
 import { createLogger } from "@/lib/log";
@@ -23,6 +23,7 @@ import { cacheTags } from "@/lib/wordpress/cache-tags";
 import { isValidCountry, SUPPORTED_COUNTRY_CODES } from "@/lib/wordpress/countries";
 import { normalizeWpPostId } from "@/lib/wordpress/wp-post-id";
 import { deletePostFromIndex, syncPostById } from "@/lib/content-sync/sync";
+import { notifyStoryPublished } from "@/lib/stringers/notify";
 
 const log = createLogger("webhook:wordpress");
 
@@ -215,6 +216,18 @@ export async function POST(request: NextRequest) {
         actionLog.error("Content-index sync failed; cache tags still revalidated", {
           error: syncResult.error,
         });
+      }
+
+      // NOA-213: tell n8n a story went live so it can record the stringer's
+      // pay. Runs after the response; off unless its n8n URL is set.
+      if (action === "post_published" && wpPostId !== null) {
+        try {
+          after(() => notifyStoryPublished(syncCountry, wpPostId).then(() => undefined));
+        } catch (error) {
+          actionLog.warn("Could not schedule the story-published signal", {
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
       }
 
       return NextResponse.json({ success: true, action, revalidated, sync: syncResult });
