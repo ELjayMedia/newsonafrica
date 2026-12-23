@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { BrandMark } from "@/components/brand-mark";
 import { NewsletterSignup } from "@/components/newsletter-signup";
+import { BreakingNewsAlerts } from "@/components/breaking-news-alerts";
 import { Container } from "@/components/ui/container";
 import { DEFAULT_COUNTRY, PUBLIC_COUNTRY_LIST } from "@/lib/countries";
 import type { NavSection } from "@/lib/nav";
@@ -84,6 +85,9 @@ export function SiteFooter({ sections = [] }: { sections?: NavSection[] }) {
           </div>
           <NewsletterSignup source="footer" />
         </div>
+
+        {/* Breaking-news push alerts (NOA-202); hidden until switched on. */}
+        <BreakingNewsAlerts className="rounded-[10px] bg-noa-paper p-5" />
 
         <div className="flex flex-col gap-1 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="body-sm text-muted-foreground">
