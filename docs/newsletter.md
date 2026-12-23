@@ -114,14 +114,47 @@ Aligns with the commercial model in [commercial-content.md](./commercial-content
 One presenting sponsor + one sponsor slot per weekly send per edition to start;
 pricing/rate card is a business decision (see commercial-content.md).
 
-## 8. Business decisions & follow-ups
+## 8. Sending (NOA-147, built)
+
+**ESP: Resend** (Lethu, 23 Dec 2026). `newsletter_subscribers` stays the source
+of truth; Resend holds the confirmed audience and does the sending.
+
+- **Double opt-in:** sign-up stores the row as `pending` and emails a signed
+  confirm link (`/newsletter/confirm?token=…`, valid 7 days). Confirming sets
+  `confirmed`, `confirmed_at` and adds the reader to the Resend audience.
+  Signing up again after leaving goes back to `pending` and asks again.
+- **Unsubscribe:** `/newsletter/unsubscribe?token=…` asks for one press (so a
+  mail scanner opening the link can't unsubscribe anyone), and mail apps use the
+  one-click POST `/api/newsletter/unsubscribe` from the `List-Unsubscribe`
+  header. Both set `unsubscribed` and mark the contact unsubscribed in Resend.
+- **Weekly brief:** `POST /api/newsletter/weekly-draft` (header
+  `x-newsletter-secret`) builds the week from `content_index`: up to 5
+  headlines, one business and one culture story, sponsored stories left out.
+  It saves a **draft** broadcast in Resend and sends nothing. The editor
+  adds the events and sponsor blocks if any, checks it and presses send in
+  Resend. Suggested trigger: n8n every Thursday at 07:00 (Africa/Mbabane).
+- **Off by default:** without `RESEND_API_KEY`, `NEWSLETTER_FROM` and
+  `NEWSLETTER_TOKEN_SECRET`, sign-up works exactly as before (capture only).
+
+### To switch on (Lethu)
+
+1. In Resend: verify the sending domain, create an audience, create an API key
+   with sending and audience access.
+2. In Coolify set `RESEND_API_KEY`, `NEWSLETTER_FROM`, `NEWSLETTER_TOKEN_SECRET`
+   (32+ random characters), `RESEND_AUDIENCE_ID` and `NEWSLETTER_CRON_SECRET`.
+3. Point the weekly n8n job at `/api/newsletter/weekly-draft`.
+
+Not built: unsubscribes made from a broadcast's own Resend link are recorded in
+Resend only (a Resend webhook back into `newsletter_subscribers` is a
+follow-up), and consent-based lead routing (section 6) still waits on the intake
+targets.
+
+## 9. Business decisions & follow-ups
 
 Built here: the capture form, storage, validation, rate-limiting, and source
 tracking. Remaining (filed as follow-ups):
 
-- **Select the ESP / sending platform** and sync `newsletter_subscribers` to it;
-  add **double opt-in confirmation** (`pending` → `confirmed`) and an
-  **unsubscribe** flow (`status = unsubscribed`).
+- ~~Select the ESP, double opt-in and unsubscribe~~: done in NOA-147 (section 8).
 - **Wire CRM lead-routing** endpoints for Macon and Ticketiv (§6 — nothing built yet).
 - **Weekly content workflow** sign-off (who curates, send cadence/day).
 - Optional: an admin view of subscriber counts by source (builds on §4).
