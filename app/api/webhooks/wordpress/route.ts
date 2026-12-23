@@ -23,6 +23,8 @@ import { cacheTags } from "@/lib/wordpress/cache-tags";
 import { isValidCountry, SUPPORTED_COUNTRY_CODES } from "@/lib/wordpress/countries";
 import { normalizeWpPostId } from "@/lib/wordpress/wp-post-id";
 import { deletePostFromIndex, syncPostById } from "@/lib/content-sync/sync";
+import { isBreakingNews } from "@/lib/push/breaking";
+import { sendBreakingNews } from "@/lib/push/send";
 
 const log = createLogger("webhook:wordpress");
 
@@ -217,7 +219,15 @@ export async function POST(request: NextRequest) {
         });
       }
 
-      return NextResponse.json({ success: true, action, revalidated, sync: syncResult });
+      // NOA-202: a newly published story tagged as breaking news is pushed to
+      // that edition's subscribers, once. Updates never re-send it.
+      let push: Awaited<ReturnType<typeof sendBreakingNews>> | undefined;
+      if (action === "post_published" && wpPostId !== null && isBreakingNews(post)) {
+        push = await sendBreakingNews({ editionCode: syncCountry, wpPostId, slug: post.slug });
+        metrics.increment("webhook.wordpress.breaking_push", 1, { sent: String(push.sent) });
+      }
+
+      return NextResponse.json({ success: true, action, revalidated, sync: syncResult, ...(push ? { push } : {}) });
     }
 
     case "post_deleted": {

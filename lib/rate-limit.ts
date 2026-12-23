@@ -46,6 +46,8 @@ export const RATE_LIMITS = {
   "commercial:enquiry": { capacity: 3, refillIntervalMs: 300_000 },
   /** Paid-placement telemetry: enough for normal navigation/clicks, bounded for abuse. */
   "ads:event": { capacity: 120, refillIntervalMs: 1_000 },
+  /** Subscribing to or leaving breaking-news push alerts (NOA-202). */
+  "push:subscribe": { capacity: 5, refillIntervalMs: 60_000 },
   /** Reporting a comment for moderation review. */
   "comments:report": { capacity: 5, refillIntervalMs: 30_000 },
 } as const satisfies Record<string, TokenBucketConfig>;

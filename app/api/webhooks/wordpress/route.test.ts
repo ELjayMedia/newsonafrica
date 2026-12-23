@@ -9,6 +9,12 @@ vi.mock("next/cache", () => ({
   revalidateTag: (tag: string) => revalidateTagMock(tag),
 }));
 
+const sendBreakingNewsMock = vi.fn().mockResolvedValue({ sent: true, recipients: 2, delivered: 2, removed: 0 });
+
+vi.mock("@/lib/push/send", () => ({
+  sendBreakingNews: (...args: unknown[]) => sendBreakingNewsMock(...args),
+}));
+
 vi.mock("@/lib/content-sync/sync", () => ({
   syncPostById: (...args: unknown[]) => syncPostByIdMock(...args),
   deletePostFromIndex: (...args: unknown[]) => deletePostFromIndexMock(...args),
@@ -117,5 +123,22 @@ describe("/api/webhooks/wordpress", () => {
 
     const response = await POST(request);
     expect(response.status).toBe(400);
+  });
+  it("pushes a newly published breaking-news story to that edition (NOA-202)", async () => {
+    const { POST } = await import("./route");
+    const response = await POST(
+      makeRequest({ action: "post_published", country: "sz", post: { id: 42, slug: "big-story", tagSlugs: ["Breaking"] } }),
+    );
+    expect(response.status).toBe(200);
+    expect(sendBreakingNewsMock).toHaveBeenCalledWith({ editionCode: "sz", wpPostId: 42, slug: "big-story" });
+    const body = await response.json();
+    expect(body.push).toMatchObject({ sent: true });
+  });
+
+  it("does not push stories without the breaking tag, or on updates (NOA-202)", async () => {
+    const { POST } = await import("./route");
+    await POST(makeRequest({ action: "post_published", country: "sz", post: { id: 43, slug: "normal", tagSlugs: ["politics"] } }));
+    await POST(makeRequest({ action: "post_updated", country: "sz", post: { id: 42, slug: "big-story", tagSlugs: ["breaking"] } }));
+    expect(sendBreakingNewsMock).not.toHaveBeenCalled();
   });
 });
