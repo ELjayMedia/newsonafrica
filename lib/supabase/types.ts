@@ -256,6 +256,33 @@ export type StoryPublishedSignalInsert = {
   sent_at?: string | null;
 };
 
+/** NOA-214: events waiting to go to the n8n back office (service role only). */
+export type BackofficeOutboxStatus = "pending" | "sent" | "rejected" | "gave_up";
+
+export type BackofficeOutboxRow = {
+  id: string;
+  event_id: string;
+  kind: string;
+  body: string;
+  status: BackofficeOutboxStatus;
+  attempts: number;
+  next_attempt_at: string;
+  last_error: string | null;
+  created_at: string;
+  sent_at: string | null;
+};
+
+export type BackofficeOutboxInsert = {
+  event_id: string;
+  kind: string;
+  body: string;
+  status?: BackofficeOutboxStatus;
+  attempts?: number;
+  next_attempt_at?: string;
+  last_error?: string | null;
+  sent_at?: string | null;
+};
+
 /** NOA-202: browser push subscription for breaking-news alerts. */
 export type PushSubscriptionRow = {
   id: string;
@@ -564,6 +591,12 @@ export type Database = {
         Row: StoryPublishedSignalRow;
         Insert: StoryPublishedSignalInsert;
         Update: Partial<StoryPublishedSignalInsert>;
+        Relationships: [];
+      };
+      backoffice_outbox: {
+        Row: BackofficeOutboxRow;
+        Insert: BackofficeOutboxInsert;
+        Update: Partial<BackofficeOutboxInsert>;
         Relationships: [];
       };
       newsletter_subscribers: {
