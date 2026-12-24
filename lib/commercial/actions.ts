@@ -2,6 +2,8 @@
 
 import { headers } from "next/headers";
 
+import { buildEnquiryEvent } from "@/lib/backoffice/n8n";
+import { enqueueAndSend } from "@/lib/backoffice/outbox";
 import { commercialEnquirySchema, type CommercialEnquiryInput } from "@/lib/commercial/validation";
 import { createLogger } from "@/lib/log";
 import { getRateLimiter, rateLimitMessage } from "@/lib/rate-limit";
@@ -56,7 +58,7 @@ export async function submitCommercialEnquiry(
   } = parsed.data;
 
   try {
-    const { error } = await createAdminClient().from("commercial_enquiries").insert({
+    const { data: saved, error } = await createAdminClient().from("commercial_enquiries").insert({
       organisation,
       contact_name: contactName,
       email: email.toLowerCase(),
@@ -69,12 +71,20 @@ export async function submitCommercialEnquiry(
       notes: notes || null,
       source_path: sourcePath || "/advertise",
       source_campaign: sourceCampaign || null,
-    });
+    })
+      .select(
+        "id, created_at, organisation, contact_name, email, phone, market, objective, campaign_timing, budget_range, product_interest, notes",
+      )
+      .single();
 
     if (error) {
       log.error("Commercial enquiry insert failed", { code: error.code, message: error.message });
       return { ok: false, message: GENERIC_ERROR };
     }
+
+    // NOA-214: tell the n8n back office, so the enquiry becomes a Perfex lead
+    // (AGENCY-156). Off until configured; never blocks the reply to the advertiser.
+    if (saved) await enqueueAndSend(buildEnquiryEvent(saved));
 
     return { ok: true, message: SUCCESS_MESSAGE };
   } catch (error) {
