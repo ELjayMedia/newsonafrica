@@ -1,4 +1,6 @@
 name: Android Release
+# Ends with where the build goes. n8n reads this to tell a production promotion from a test release (NOA-174).
+run-name: "Android ${{ inputs.version_name || github.ref_name }} (${{ (github.event_name == 'push' || inputs.publish_to_play) && (inputs.track || 'internal') || 'build only' }})"
 
 on:
   push:
