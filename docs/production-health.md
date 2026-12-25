@@ -100,3 +100,30 @@ Interpretation: infrastructure healthy and search is populated/functional;
 reader-interaction metrics are zero pre-launch (expected). The open items are
 the four security-advisor warnings in §3 and the sparse `za`/`ng` editions
 (NOA-29 / NOA-121).
+
+## Homepage health (NOA-179)
+
+`GET /api/cron/home-health` with `Authorization: Bearer $CRON_SECRET` (the same
+secret as the content-health task) checks the pan-African homepage. It loads the
+homepage data the way the page does and fetches the rendered `/` from
+`SITE_URL`, then reports one `state`:
+
+| state                | meaning                                                                                      | HTTP |
+| -------------------- | -------------------------------------------------------------------------------------------- | ---- |
+| `ok`                 | every edition answered; newest story within `HOME_STALE_AFTER_HOURS` (default 72)            | 200  |
+| `partial`            | stories shown, but `data.failedEditions` lists editions that failed                          | 200  |
+| `stale`              | stories shown, but the newest is older than the stale threshold                              | 503  |
+| `last_known_good`    | nothing live loaded; the last good homepage (under 24 h old) is shown; `data.cause` says why | 503  |
+| `cms_unavailable`    | every edition's WordPress request failed                                                     | 503  |
+| `aggregation_failed` | the merge itself threw (not an edition failure)                                              | 503  |
+| `aggregation_empty`  | editions answered with no stories                                                            | 503  |
+| `rendering_failed`   | data is fine but `/` returns an error or still shows the empty state                         | 503  |
+
+`render: "unreachable"` means the server could not fetch its own public address;
+it is reported but does not fail the check. Add `?render=0` to skip that fetch.
+
+Suggested Coolify scheduled task (every 15 minutes):
+
+```sh
+curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/home-health"
+```

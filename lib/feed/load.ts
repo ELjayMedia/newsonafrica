@@ -19,6 +19,10 @@ export interface FeedPage {
   posts: PostSummary[];
   /** Opaque cursor for the next page, or null when the feed is exhausted. */
   nextCursor: string | null;
+  /** Pan-African scope only: editions asked for this page. */
+  editionsAsked?: string[];
+  /** Pan-African scope only: editions whose fetch failed this page (NOA-179). */
+  failedEditions?: string[];
 }
 
 /** Initial state for a scope: every edition (or the one edition) from its newest story. */
@@ -79,5 +83,10 @@ export async function loadFeedPage(
   );
 
   const { posts, next, hasMore } = mergeEditionSlices(slices, multi, size);
-  return { posts, nextCursor: hasMore && posts.length > 0 ? encodeFeedCursor(next) : null };
+  return {
+    posts,
+    nextCursor: hasMore && posts.length > 0 ? encodeFeedCursor(next) : null,
+    editionsAsked: pending,
+    failedEditions: slices.filter((slice) => slice.failed).map((slice) => slice.country),
+  };
 }
