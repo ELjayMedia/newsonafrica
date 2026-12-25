@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Self-contained server (.next/standalone): the runtime image carries only
+  // the files the server actually loads, not all of node_modules or the
+  // build cache. Smaller image, faster pulls, less memory on eljay-ops-01.
+  output: "standalone",
   // Build output directory override (NOA-117): the Playwright webServer
   // builds into its own dist dir (`.next-e2e`) so an E2E run never races a
   // concurrent `pnpm build`/`pnpm dev` sharing `.next`. Defaults to `.next`.
