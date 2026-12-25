@@ -78,3 +78,38 @@ queried directly by Supabase (via `lib/supabase/server.ts` /
   Next.js tag needed) since the content index already reflects the webhook.
 - Avoid `cache: "no-store"` outside of admin/webhook routes — it defeats
   the point of the tag strategy and adds latency to every request.
+
+## Edge caching for anonymous readers (Cloudflare)
+
+Every reading page renders on demand, because the root layout's account menu
+and the edition layout's country banner read cookies. On eljay-ops-01 that
+costs 60-90 ms of server time per page, and 0.7-1.7 s at p95 with 10 readers at
+once (AGENCY-160, 25 Dec 2026).
+
+A visitor with no session or edition cookie sees the same HTML as every other
+such visitor, so `middleware.ts` (via `lib/edge-cache.ts`) adds
+`CDN-Cache-Control: public, max-age=60, stale-while-revalidate=60` to those
+responses only:
+
+- GET or HEAD, with `Accept` including `text/html` (a browser asking for a page)
+- one of `/`, `/{country}`, `/{country}/article|category|tag|author/{slug}`,
+  `/privacy`, `/editorial-guidelines`
+- no `sb-*`, `country`, preview, `*auth*` or `*session*` cookie
+- and the response sets no cookie
+
+Browsers ignore `CDN-Cache-Control` and still get `Cache-Control: private,
+no-store`, so nothing changes for readers' own caches or for signed-in users.
+A WordPress edit reaches readers within about two minutes (60 s fresh plus up
+to 60 s stale), on top of the tag revalidation above.
+
+The header does nothing until Cloudflare has a Cache Rule for the host:
+
+- **When:** `http.host eq "app.newsonafrica.com" and not http.cookie contains "sb-" and not http.cookie contains "country=" and not any(http.request.headers.names[*] eq "rsc") and not http.request.uri.query contains "_rsc="`
+- **Then:** Eligible for cache. Edge TTL: use cache-control header if present,
+  bypass cache if not. Browser TTL: respect origin.
+
+The cookie and `rsc` conditions matter: Cloudflare doesn't vary its cache by
+cookie, and Next hides its RSC headers from middleware, so without them a
+signed-in reader or an RSC payload could be served the wrong copy. Check a
+rollout with `curl -sI https://app.newsonafrica.com/sz | grep -i cf-cache-status`
+(MISS, then HIT within 60 s).

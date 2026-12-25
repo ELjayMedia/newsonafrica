@@ -23,6 +23,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { edgeCacheControlFor, responseSetsCookie } from "@/lib/edge-cache";
 import { publicEnv } from "@/lib/env";
 
 export async function middleware(request: NextRequest) {
@@ -57,6 +58,18 @@ export async function middleware(request: NextRequest) {
     // Never fail the request because the auth backend is unreachable —
     // pages still render for anonymous visitors.
     console.warn("Supabase session refresh skipped:", error);
+  }
+
+  // Anonymous readers of public pages can share Cloudflare's copy for a
+  // minute (lib/edge-cache.ts). Never when this response sets a cookie.
+  const edgeCacheControl = edgeCacheControlFor({
+    method: request.method,
+    pathname: request.nextUrl.pathname,
+    cookieNames: request.cookies.getAll().map((cookie) => cookie.name),
+    header: (name) => request.headers.get(name),
+  });
+  if (edgeCacheControl && !responseSetsCookie(response.headers)) {
+    response.headers.set("CDN-Cache-Control", edgeCacheControl);
   }
 
   return response;
