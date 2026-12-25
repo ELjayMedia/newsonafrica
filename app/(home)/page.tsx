@@ -8,42 +8,19 @@ import { HomeRail } from "@/components/home/home-rail";
 import { MobileFeed } from "@/components/home/mobile-feed";
 import { SponsoredCard } from "@/components/home/sponsored-card";
 import { ListingRows } from "@/components/listing/story-listing";
-import { createLogger } from "@/lib/log";
-import type { PostSummary } from "@/lib/dal";
-import { initialFeedState, loadFeedPage } from "@/lib/feed/load";
-import { getFrontPagePicks, leadWith } from "@/lib/dal/home";
-import { PUBLIC_COUNTRY_CODES } from "@/lib/countries";
+import { getPanAfricanHome } from "@/lib/feed/pan-african-home-server";
 
 // Canonical for the root page (NOA-114); resolved against metadataBase.
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-const PAN_AFRICAN_POST_COUNT = 13;
-const AFRICA_SCOPE = { kind: "africa" } as const;
-
-const log = createLogger("home-page");
-
 export default async function HomePage() {
-  // Newest stories across every edition, merged by date. The same merged
-  // feed continues below as infinite "More stories" from `moreCursor`.
-  // Each edition degrades independently inside loadFeedPage.
-  let posts: PostSummary[] = [];
-  let moreCursor: string | null = null;
-  try {
-    const page = await loadFeedPage(
-      AFRICA_SCOPE,
-      initialFeedState(AFRICA_SCOPE),
-      PAN_AFRICAN_POST_COUNT,
-    );
-    // The newsroom's fp (front page) picks from every edition lead; the
-    // newest stories fill the rest.
-    const picks = await getFrontPagePicks(PUBLIC_COUNTRY_CODES);
-    posts = leadWith(picks, page.posts, PAN_AFRICAN_POST_COUNT);
-    moreCursor = page.nextCursor;
-  } catch (error) {
-    log.warn("Pan-African home feed unavailable", { err: error });
-  }
+  // Newest stories across every edition, merged by date, led by the
+  // newsroom's fp picks. One edition failing never blanks the others, and if
+  // nothing live loads the last good homepage is shown (NOA-179). The same
+  // merged feed continues below as infinite "More stories" from `moreCursor`.
+  const { posts, moreCursor } = await getPanAfricanHome();
 
   // 13 stories: 1 lead + 4 beside it (top stories), 4 in the two-column
   // grid (even, so the feed continues it without a half-empty row) and 4 in
@@ -106,7 +83,10 @@ export default async function HomePage() {
           </div>
         </>
       ) : (
-        <section className="rounded-xl border border-noa-hairline bg-noa-paper p-6">
+        <section
+          data-home-state="empty"
+          className="rounded-xl border border-noa-hairline bg-noa-paper p-6"
+        >
           <h1 className="font-display text-2xl font-black text-noa-ink">
             Stories are being prepared
           </h1>
