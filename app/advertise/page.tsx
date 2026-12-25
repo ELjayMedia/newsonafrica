@@ -124,7 +124,7 @@ export default function AdvertisePage() {
   return (
     <Container className="max-w-5xl space-y-12 py-10 sm:py-14">
       <header className="max-w-3xl space-y-4">
-        <p className="ui-sm font-semibold uppercase tracking-wide text-primary">
+        <p className="ui-sm font-semibold uppercase tracking-wide text-noa-green-text">
           Advertise & partner
         </p>
         <h1 className="noa-hed text-4xl text-foreground sm:text-5xl">Reach Africa in context.</h1>
@@ -136,7 +136,7 @@ export default function AdvertisePage() {
         <div className="flex flex-wrap gap-3 pt-2">
           <a
             href="mailto:info@newsonafrica.com?subject=Advertising%20enquiry%20-%20News%20on%20Africa"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 py-2.5 font-semibold text-primary-foreground"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-noa-green-text px-5 py-2.5 font-semibold text-white dark:bg-primary dark:text-primary-foreground"
           >
             Request a campaign
           </a>
@@ -244,7 +244,7 @@ export default function AdvertisePage() {
           </p>
           <Link
             href="/editorial-guidelines"
-            className="font-semibold text-primary underline-offset-4 hover:underline"
+            className="font-semibold text-noa-green-text underline-offset-4 hover:underline"
           >
             Review News on Africa editorial guidelines →
           </Link>
