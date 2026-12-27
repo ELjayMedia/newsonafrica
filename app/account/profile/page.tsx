@@ -55,6 +55,12 @@ export default async function ProfilePage() {
               >
                 Content sync
               </Link>
+              <Link
+                href="/account/admin/campaigns"
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                Campaign reports
+              </Link>
             </div>
           </div>
         ) : null}
