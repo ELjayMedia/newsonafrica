@@ -124,7 +124,7 @@ export default function AdvertisePage() {
   return (
     <Container className="max-w-5xl space-y-12 py-10 sm:py-14">
       <header className="max-w-3xl space-y-4">
-        <p className="ui-sm font-semibold uppercase tracking-wide text-noa-green-text">
+        <p className="ui-sm font-semibold uppercase tracking-wide text-noa-green-dark dark:text-noa-green-text">
           Advertise & partner
         </p>
         <h1 className="noa-hed text-4xl text-foreground sm:text-5xl">Reach Africa in context.</h1>
@@ -185,7 +185,7 @@ export default function AdvertisePage() {
           >
         ).map(([device, rows]) => (
           <div key={device} className="space-y-3">
-            <h3 className="noa-eyebrow text-[0.6875rem] tracking-[0.16em] text-noa-green-text">
+            <h3 className="noa-eyebrow text-[0.6875rem] tracking-[0.16em] text-noa-green-dark dark:text-noa-green-text">
               {device}
             </h3>
             <ul

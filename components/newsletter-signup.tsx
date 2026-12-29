@@ -84,7 +84,7 @@ export function NewsletterSignup({ vertical, campaign, edition, source, classNam
           aria-describedby={message ? "newsletter-message" : undefined}
           required
         />
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending} variant="brand">
           {pending ? "Subscribing…" : "Subscribe"}
         </Button>
       </div>
