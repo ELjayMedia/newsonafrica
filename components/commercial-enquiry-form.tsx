@@ -190,8 +190,7 @@ export function CommercialEnquiryForm() {
         <Button
           type="submit"
           disabled={pending}
-          /* NOA-181: #117f3d keeps white text at 5:1 (AA); the brand #16a34a is 3.3:1. */
-          className="bg-noa-green-text text-white hover:bg-noa-green-dark dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90"
+          variant="brand"
         >
           {pending ? "Sending…" : "Request a campaign"}
         </Button>
