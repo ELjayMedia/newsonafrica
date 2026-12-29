@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { EljayIdCard } from "@/components/auth/eljay-id-card";
 import { LoginForm } from "@/components/auth/login-form";
+import { isEljayIdLoginOn } from "@/lib/auth/actions";
 import { getUser } from "@/lib/auth/session";
 import { safeNextPath } from "@/lib/auth/validation";
 
@@ -26,6 +28,13 @@ export default async function LoginPage({
 
   const user = await getUser();
   if (user) redirect(next);
+
+  // EID-33: ELJAY ID replaces the form while switched on; the form stays as the backup.
+  if (await isEljayIdLoginOn()) {
+    return (
+      <EljayIdCard mode="sign-in" next={next === "/" ? undefined : next} callbackError={params.error === "auth-code-error"} />
+    );
+  }
 
   return (
     <LoginForm

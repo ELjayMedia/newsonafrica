@@ -8,7 +8,7 @@
 
 import { redirect } from "next/navigation";
 
-import { publicEnv } from "@/lib/env";
+import { publicEnv, serverEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import {
   forgotPasswordSchema,
@@ -175,6 +175,41 @@ export async function signInWithGoogleAction(
       status: "error",
       message: "Google sign-in isn't available right now. Please use email and password.",
     };
+  }
+
+  redirect(data.url);
+}
+
+/** EID-33: ELJAY ID (EljayMedia's shared sign-in) replaces the forms while ELJAY_ID_LOGIN=on. */
+export async function isEljayIdLoginOn(): Promise<boolean> {
+  return serverEnv.ELJAY_ID_LOGIN === "on";
+}
+
+/**
+ * Continue with ELJAY ID (EID-33). Supabase brokers it through its built-in
+ * Keycloak provider (realm and client are set in Supabase Auth), and the
+ * browser returns through the same /auth/callback code exchange as Google.
+ */
+export async function signInWithEljayIdAction(
+  _prev: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  if (!(await isEljayIdLoginOn())) {
+    return { status: "error", message: "ELJAY ID sign-in isn't available yet. Please use email and password." };
+  }
+  const next = safeNextPath(formData.get("next")?.toString());
+  const supabase = await createClient();
+
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "keycloak",
+    options: {
+      redirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent(next)}`,
+      scopes: "openid email profile phone",
+    },
+  });
+
+  if (error || !data?.url) {
+    return { status: "error", message: "ELJAY ID sign-in isn't available right now. Please try again in a moment." };
   }
 
   redirect(data.url);
