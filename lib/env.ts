@@ -50,6 +50,8 @@ const serverSchema = z.object({
   PAYSTACK_SECRET_KEY: z.string().optional(),
   // NOA-212: ELJAY Connect signs support panel lookups with this (32+ chars). Unset = endpoint off.
   CONNECT_SUPPORT_LOOKUP_SECRET: z.string().min(32).optional(),
+  // EID-33: "on" swaps the sign-in and register forms for Continue with ELJAY ID; anything else keeps them.
+  ELJAY_ID_LOGIN: z.enum(["on", "off"]).catch("off").default("off"),
 });
 
 const serverSchemaShape = serverSchema.shape;
@@ -72,6 +74,7 @@ const serverEnvValues: Record<ServerEnvKey, string | undefined> = {
   CONTENT_SYNC_SECRET: process.env.CONTENT_SYNC_SECRET,
   PAYSTACK_SECRET_KEY: process.env.PAYSTACK_SECRET_KEY,
   CONNECT_SUPPORT_LOOKUP_SECRET: process.env.CONNECT_SUPPORT_LOOKUP_SECRET,
+  ELJAY_ID_LOGIN: process.env.ELJAY_ID_LOGIN,
 };
 
 function isServerEnvKey(prop: string): prop is ServerEnvKey {
