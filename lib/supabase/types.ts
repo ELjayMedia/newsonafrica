@@ -376,6 +376,29 @@ export type NewsletterSubscriberUpdate = Partial<
   Omit<NewsletterSubscriberInsert, "email"> & Pick<NewsletterSubscriberRow, "confirmed_at" | "unsubscribed_at">
 >;
 
+/** NOA-224: one weekly-brief draft per Africa/Mbabane ISO week. */
+export type NewsletterWeeklyDraftStatus = "pending" | "created" | "failed" | "uncertain";
+
+export type NewsletterWeeklyDraftRow = {
+  week_key: string;
+  status: NewsletterWeeklyDraftStatus;
+  broadcast_id: string | null;
+  subject: string | null;
+  attempts: number;
+  last_error: string | null;
+  claimed_at: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type NewsletterWeeklyDraftInsert = Pick<NewsletterWeeklyDraftRow, "week_key"> &
+  Partial<
+    Pick<
+      NewsletterWeeklyDraftRow,
+      "status" | "broadcast_id" | "subject" | "attempts" | "last_error" | "claimed_at" | "updated_at"
+    >
+  >;
+
 export type SearchQueryLogRow = {
   id: string;
   query: string;
@@ -639,6 +662,12 @@ export type Database = {
         Row: NewsletterSubscriberRow;
         Insert: NewsletterSubscriberInsert;
         Update: NewsletterSubscriberUpdate;
+        Relationships: [];
+      };
+      newsletter_weekly_drafts: {
+        Row: NewsletterWeeklyDraftRow;
+        Insert: NewsletterWeeklyDraftInsert;
+        Update: Partial<NewsletterWeeklyDraftInsert>;
         Relationships: [];
       };
       search_query_log: {

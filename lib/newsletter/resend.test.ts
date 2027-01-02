@@ -40,6 +40,6 @@ describe("Resend calls", () => {
 
   it("reports a network failure instead of throwing", async () => {
     const down = vi.fn().mockRejectedValue(new Error("offline"));
-    await expect(syncContact(config, "a@b.co", false, down)).resolves.toEqual({ ok: false, error: "offline" });
+    await expect(syncContact(config, "a@b.co", false, down)).resolves.toEqual({ ok: false, error: "offline", uncertain: true });
   });
 });

@@ -25,7 +25,11 @@ export function newsletterMailConfig(env: Record<string, string | undefined> = p
   return { apiKey, from, tokenSecret, audienceId: env.RESEND_AUDIENCE_ID?.trim() || null, siteUrl };
 }
 
-export type ResendResult = { ok: true; id: string | null } | { ok: false; error: string };
+/**
+ * `uncertain` (NOA-224): the request failed before Resend answered (network
+ * error, timeout), so it may still have been carried out.
+ */
+export type ResendResult = { ok: true; id: string | null } | { ok: false; error: string; uncertain?: boolean };
 
 async function call(
   config: NewsletterMailConfig,
@@ -45,7 +49,7 @@ async function call(
     if (!response.ok) return { ok: false, error: json.message ?? `Resend answered ${response.status}` };
     return { ok: true, id: json.id ?? null };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+    return { ok: false, error: error instanceof Error ? error.message : String(error), uncertain: true };
   }
 }
 
