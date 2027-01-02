@@ -133,6 +133,11 @@ of truth; Resend holds the confirmed audience and does the sending.
   It saves a **draft** broadcast in Resend and sends nothing. The editor
   adds the events and sponsor blocks if any, checks it and presses send in
   Resend. Suggested trigger: n8n every Thursday at 07:00 (Africa/Mbabane).
+  One draft per Africa/Mbabane ISO week (NOA-224, table
+  `newsletter_weekly_drafts`): a retry or rerun that week answers with the
+  same draft (`existing: true`). If a call to Resend broke off (timeout), reruns
+  answer 409 until an editor checks Resend; `?regenerate=true` makes a fresh
+  draft on purpose (delete the old one in Resend).
 - **Off by default:** without `RESEND_API_KEY`, `NEWSLETTER_FROM` and
   `NEWSLETTER_TOKEN_SECRET`, sign-up works exactly as before (capture only).
 
