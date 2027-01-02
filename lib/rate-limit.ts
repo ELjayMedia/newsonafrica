@@ -50,6 +50,8 @@ export const RATE_LIMITS = {
   "push:subscribe": { capacity: 5, refillIntervalMs: 60_000 },
   /** Reporting a comment for moderation review. */
   "comments:report": { capacity: 5, refillIntervalMs: 30_000 },
+  /** Public press-credential QR check (NOA-225), keyed by client IP: a desk scanning a queue is fine, enumeration is not. */
+  "credentials:verify": { capacity: 20, refillIntervalMs: 3_000 },
 } as const satisfies Record<string, TokenBucketConfig>;
 
 export type RateLimitAction = keyof typeof RATE_LIMITS;

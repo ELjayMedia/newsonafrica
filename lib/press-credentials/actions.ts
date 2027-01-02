@@ -2,6 +2,9 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/auth/admin";
+import { createLogger } from "@/lib/log";
+
+const log = createLogger("press-credentials");
 
 export interface PressCredentialInput {
   holderName: string;
@@ -87,7 +90,12 @@ export async function verifyCredential(credentialNumber: string) {
     .eq("credential_number", credentialNumber)
     .maybeSingle();
 
-  if (error || !data) {
+  // NOA-225: a failed lookup is an outage, not an unknown credential.
+  if (error) {
+    log.error("Credential lookup failed", { error: error.message });
+    return { valid: false, unavailable: true, error: "Credential lookup failed" };
+  }
+  if (!data) {
     return { valid: false, error: "Credential not found" };
   }
 
