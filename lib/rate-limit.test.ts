@@ -17,6 +17,7 @@ const LIMITS: Record<RateLimitAction, TokenBucketConfig> = {
   "ads:event": { capacity: 120, refillIntervalMs: 1_000 },
   "push:subscribe": { capacity: 5, refillIntervalMs: 60_000 },
   "comments:report": { capacity: 5, refillIntervalMs: 30_000 },
+  "credentials:verify": { capacity: 20, refillIntervalMs: 3_000 },
 };
 
 /** Limiter with a manually advanced clock. */
