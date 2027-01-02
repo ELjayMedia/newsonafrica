@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
+import { SupportChat } from "@/components/support/support-chat";
 import { Container } from "@/components/ui/container";
+import { supportChatConfig } from "@/lib/support/chat-core";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -37,6 +39,8 @@ export default function ContactPage() {
           News on Africa team through the contact details below.
         </p>
       </header>
+
+      <SupportChat config={supportChatConfig()} />
 
       <section className="grid gap-4 sm:grid-cols-3" aria-label="Contact details">
         {CONTACTS.map((contact) => (
