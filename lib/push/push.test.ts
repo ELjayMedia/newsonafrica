@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildBreakingPayload, isBreakingNews, isGoneSubscription } from "@/lib/push/breaking";
 import { editionFromPath, urlBase64ToUint8Array } from "@/lib/push/client";
-import { pushSubscriptionSchema, pushUnsubscribeSchema } from "@/lib/push/validation";
+import { isAllowedPushEndpoint, pushSubscriptionSchema, pushUnsubscribeSchema } from "@/lib/push/validation";
 
 describe("NOA-202 breaking-news push", () => {
   it("treats a post as breaking only when tagged or categorised with the breaking tag", () => {
@@ -46,6 +46,37 @@ describe("NOA-202 breaking-news push", () => {
     expect(pushSubscriptionSchema.safeParse({ ...valid, editionCode: "SZA" }).success).toBe(false);
     expect(pushSubscriptionSchema.safeParse({ ...valid, keys: { p256dh: "x", auth: "y" } }).success).toBe(false);
     expect(pushUnsubscribeSchema.safeParse({ endpoint: valid.endpoint }).success).toBe(true);
+  });
+
+  it("accepts only endpoints on the browsers' push services (NOA-222)", () => {
+    for (const endpoint of [
+      "https://fcm.googleapis.com/fcm/send/abc123",
+      "https://updates.push.services.mozilla.com/wpush/v2/abc",
+      "https://wns2-par02p.notify.windows.com/w/?token=abc",
+      "https://web.push.apple.com/QGuQyavXutnMH",
+      "https://FCM.googleapis.com/fcm/send/upper",
+    ]) {
+      expect(isAllowedPushEndpoint(endpoint)).toBe(true);
+    }
+    for (const endpoint of [
+      "http://fcm.googleapis.com/fcm/send/abc",
+      "https://127.0.0.1/push",
+      "https://169.254.169.254/latest/meta-data",
+      "https://[::1]/push",
+      "https://localhost/push",
+      "https://internal.example.com/push",
+      "https://fcm.googleapis.com.evil.example/push",
+      "https://evilfcm.googleapis.com.example/push",
+      "https://notify.windows.com.evil.example/push",
+      "https://fcm.googleapis.com./fcm/send/abc",
+      "https://fcm.googleapis.com:8443/fcm/send/abc",
+      "https://user:pass@fcm.googleapis.com/fcm/send/abc",
+      "not a url",
+    ]) {
+      expect(isAllowedPushEndpoint(endpoint)).toBe(false);
+    }
+    const keys = { p256dh: "B".repeat(87), auth: "a".repeat(22) };
+    expect(pushSubscriptionSchema.safeParse({ endpoint: "https://internal.example.com/push", keys }).success).toBe(false);
   });
 
   it("reads the edition from the page path", () => {
