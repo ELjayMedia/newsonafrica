@@ -299,7 +299,10 @@ export type PushSubscriptionRow = {
 export type PushSubscriptionInsert = Pick<PushSubscriptionRow, "endpoint" | "p256dh" | "auth"> &
   Partial<Pick<PushSubscriptionRow, "edition_code" | "updated_at" | "last_success_at" | "failure_count">>;
 
-/** NOA-202: one breaking-news alert sent (edition + WordPress post). */
+/** NOA-221: pending (running), sent (finished), failed (stopped or some deliveries failed; retryable). */
+export type PushNotificationStatus = "pending" | "sent" | "failed";
+
+/** NOA-202: one breaking-news alert (edition + WordPress post); NOA-221 adds its status. */
 export type PushNotificationSentRow = {
   id: string;
   sent_at: string;
@@ -308,10 +311,43 @@ export type PushNotificationSentRow = {
   title: string | null;
   recipients: number;
   delivered: number;
+  status: PushNotificationStatus;
+  attempts: number;
+  failed: number;
+  removed: number;
+  skipped: number;
+  last_error: string | null;
+  claimed_at: string;
+  completed_at: string | null;
 };
 
 export type PushNotificationSentInsert = Pick<PushNotificationSentRow, "edition_code" | "wp_post_id"> &
-  Partial<Pick<PushNotificationSentRow, "title" | "recipients" | "delivered">>;
+  Partial<
+    Pick<
+      PushNotificationSentRow,
+      | "title"
+      | "recipients"
+      | "delivered"
+      | "status"
+      | "attempts"
+      | "failed"
+      | "removed"
+      | "skipped"
+      | "last_error"
+      | "claimed_at"
+      | "completed_at"
+    >
+  >;
+
+/** NOA-221: a subscription that already received a breaking-news alert. */
+export type PushNotificationDeliveryRow = {
+  notification_id: string;
+  subscription_id: string;
+  delivered_at: string;
+};
+
+export type PushNotificationDeliveryInsert = Pick<PushNotificationDeliveryRow, "notification_id" | "subscription_id"> &
+  Partial<Pick<PushNotificationDeliveryRow, "delivered_at">>;
 
 export type NewsletterSubscriberRow = {
   id: string;
@@ -663,6 +699,12 @@ export type Database = {
         Row: PushNotificationSentRow;
         Insert: PushNotificationSentInsert;
         Update: Partial<PushNotificationSentInsert>;
+        Relationships: [];
+      };
+      push_notification_deliveries: {
+        Row: PushNotificationDeliveryRow;
+        Insert: PushNotificationDeliveryInsert;
+        Update: Partial<PushNotificationDeliveryInsert>;
         Relationships: [];
       };
       commercial_enquiries: {
