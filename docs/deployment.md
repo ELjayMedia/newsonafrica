@@ -205,6 +205,22 @@ to `https://<your-domain>/api/webhooks/wordpress`, authenticated either way:
   PLAYWRIGHT_SKIP_WEB_SERVER=1 PLAYWRIGHT_BASE_URL=https://<preview-url> pnpm test:e2e
   ```
 
+### Building the image on GitHub instead of the VM (NOA-215)
+
+`.github/workflows/image.yml` builds the same `Dockerfile` on GitHub's ARM64
+runners, smoke-tests `/robots.txt` with no network, and writes the build time
+to the run summary. On pull requests it only builds. Run it by hand with
+**publish** ticked to push `ghcr.io/eljaymedia/newsonafrica:<commit sha>`;
+publishing refuses to run until the repository variables
+`NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` (and any other `NEXT_PUBLIC_*` values set in
+Coolify) are added under Settings > Secrets and variables > Actions >
+Variables, so a published image never carries test placeholders.
+
+Coolify still builds from the Dockerfile until someone approves switching the
+application to the published image. Keep the last VM-built image for rollback
+when that happens.
+
 ## 7. Known build warnings (accepted)
 
 Two non-blocking warnings appear in the Coolify / `next build` logs. Both are
